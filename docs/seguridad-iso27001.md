@@ -1,41 +1,56 @@
-# Seguridad del portafolio — ISO/IEC 27001:2022
+# CyberShield Web — Seguridad del portafolio ISO/IEC 27001:2022
 
-Fecha: 2026-12-03. Estado: propuesta técnica en rama independiente; no certificación ni declaración formal de conformidad.
+Fecha: 2026-12-03 (Colombia). Registro técnico de implementación y validación parcial, no certificación ni declaración de conformidad.
 
-## Alcance
-Sitio estático, repositorio GitHub, configuración de alojamiento Vercel, recursos públicos e integración Spotify. Se excluyen cambios de producción, configuración de cuentas y tratamiento de documentos personales hasta autorización separada.
+## Alcance y versiones
+Sitio estático HTML/CSS/JS, GitHub, Vercel, recursos públicos y Spotify. Producción original: commit 66b9ed8456b326a311d72709e4cf8bd069cfd5da, READY. Preview evaluado: commit 4691b7128ee4cd5bb7b2fdfb03672943c961e51d. PR #1 abierto, sin fusionar. Los cambios de producción requieren autorización.
 
-## Registro de controles (selección preliminar)
-| Control | Aplicabilidad / justificación | Medida y evidencia | Estado |
-| --- | --- | --- | --- |
-| A.8.9 Configuración | Sí, navegador y despliegue | vercel.json: CSP explícita, DENY, Permissions-Policy; bloqueo de despliegue automático para esta rama | Preparado, pendiente de prueba |
-| A.8.28 Codificación segura | Sí, JavaScript | public/main.js: rutas propias, URL de Spotify validada, descarga local con origen controlado y comprobación básica del formato | Preparado, pendiente de prueba |
-| A.8.26 Seguridad de aplicaciones | Sí, sitio público | CSP, restricciones de navegación embebida y permisos | Preparado, pendiente de prueba |
-| A.8.32 Gestión de cambios | Sí, versiones Git | rama security-hardening; revisión antes de fusionar | Preparado; protección de main pendiente de aprobación |
-| A.8.29 Pruebas de seguridad | Sí | ejecutar lista de pruebas inferior y guardar evidencias | Pendiente |
-| A.8.8 Vulnerabilidades | Sí | revisión periódica de código y configuración, análisis automatizado autorizado | Parcial; no escaneo integral |
-| A.8.5 Autenticación segura | Sí | verificar MFA de GitHub/Vercel | Pendiente |
-| A.8.24 Criptografía | Sí | verificar TLS y HSTS en respuesta real | Pendiente |
-| A.8.13 Copias de seguridad | Sí | copia independiente y prueba de restauración | Pendiente |
-| A.8.15 / A.8.16 Registros y monitorización | Sí | verificar firewall y registros de Vercel | Pendiente |
-| A.5.34 Privacidad | Sí | revisión autorizada de documentos públicos y minimización | Pendiente; documentos sin modificar |
+## Resultados y controles seleccionados
+| Control | Evidencia | Estado |
+| --- | --- | --- |
+| A.8.4 Acceso al código fuente | Ruleset 28714550 activo, rama predeterminada, sin bypass | Configuración verificada |
+| A.8.32 Gestión de cambios | PR obligatorio, resolución de conversaciones, prohibición de force push y eliminación | Configuración verificada; 0 aprobaciones externas |
+| A.8.9 Configuración | CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy | Cabeceras observadas en Preview |
+| A.8.26 Seguridad de aplicaciones | CSP impidió un script de feedback externo de Vercel | Evidencia de aplicación parcial; no prueba integral XSS |
+| A.8.28 Codificación segura | Validación de rutas, Spotify y descarga PDF | Revisión estática y funcionamiento reportado |
+| A.8.29 Pruebas de seguridad | 9/9 pruebas funcionales reportadas; 6/6 cabeceras; 2/3 reglas WAF verificadas individualmente | Parcial |
+| A.8.31 Separación de entornos | Preview independiente, autenticación activa | Verificado |
+| A.8.24 Criptografía | TLS 1.3, X25519MLKEM768, AES-128-GCM; HSTS 63072000 segundos, includeSubDomains, preload | Observado; no escaneo TLS exhaustivo ni prueba de inscripción preload |
+| A.8.20 Seguridad de redes | WAF con tres reglas Log limitadas al hostname exacto y entorno Preview | Configuración verificada |
+| A.8.15 / A.8.16 Registros y monitorización | Eventos CDN con identificación de regla y acción | Parcial |
+| A.8.8 Vulnerabilidades | Revisión estática y patrones de secretos en siete archivos de texto sin coincidencias | Parcial, no escaneo integral |
+| A.8.5 Autenticación segura | Protección de Preview; MFA de cuentas pendiente de comprobar | Parcial |
+| A.8.13 Copias de seguridad | Procedimiento propuesto de rollback; respaldo independiente pendiente | No probado |
+| A.5.34 Privacidad | Documentos e imágenes públicos pendientes de revisión | Pendiente |
 
-Responsable propuesto: propietario del portafolio. Revisar tras cada cambio relevante y periódicamente. La selección no es una SoA completa: falta valorar todos los controles, riesgo residual y aprobación del propietario.
-
-## Validación previa a producción
-- Confirmar rama de producción y configuración de Vercel; no activar despliegues sin autorización.
-- Probar navegación principal, categorías, proyectos, rutas desconocidas y efectos de cristal.
-- Probar Spotify (reproducción, controles, enlace externo), Figma, CV y descarga del informe PDF.
-- Revisar consola del navegador, CSP y respuesta HTTP real; confirmar HSTS de plataforma.
-- Confirmar que HTML, CSS, imágenes y PDF no han cambiado; comparar ramas.
-- Comprobar que permisos de cámara, micrófono, geolocalización, pagos y USB quedan deshabilitados.
-- Registrar resultados y aprobar cambios antes de fusionar. Si falla una función, corregir en esta rama; no modificar producción.
+## Evidencias de pruebas
+- HTTP 200 y seis cabeceras esperadas observadas en DevTools. Certificado *.vercel.app, WR1 / Google Trust Services, expedido 31/10/2026, vence 29/01/2027. Sin contenido mixto en carga observada.
+- 20:28:21.301: GET /waf-verificacion, HTTP 404 esperado, regla personalizada de diagnóstico, Log, Preview.
+- 20:38:48.946: GET /wp-admin/, HTTP 403, system / DDoS Mitigation, deny, Preview. No demuestra coincidencia con regla personalizada de rutas sensibles. Las reglas de sistema preceden a las personalizadas; no se intentará eludirlas.
+- 20:53:01.864: POST /waf-metodo-prueba sin datos, HTTP 404 esperado, regla personalizada de métodos no esperados, Log, Preview.
+- CSP bloqueó script externo de feedback de Vercel; no se considera malicioso por ese solo hecho. Funciones habituales reportadas correctas.
+- GitHub: rama principal protegida, ruleset activo sin bypass; PR abierto y compatible para fusión al consultar. No se ejecutó fusión ni despliegue productivo.
+- Revisión final: siete archivos de texto del commit evaluado, cero coincidencias con patrones seleccionados de claves privadas, GitHub, AWS, Google, OpenAI, Slack y asignaciones de credenciales. Sintaxis JS y JSON correctas. Historial enumerado, no escaneado integralmente. Binarios y metadatos no analizados. Sin manifiesto de dependencias en árbol actual. No se verificó estado de alertas nativas de GitHub.
 
 ## Riesgos residuales
-La CSP no sustituye la revisión del código. La firma PDF solo verifica el formato básico, no autenticidad ni ausencia de contenido malicioso. El repositorio es público. WAF, HSTS efectivo, MFA, protección de ramas y privacidad requieren comprobación o autorización adicional.
+- WAF personalizado en Log, limitado al hostname Preview: no protege producción mediante esas reglas; tercera prueba individual pendiente. Indicadores CRS devueltos por API no acreditan disponibilidad de OWASP administrado; panel solicita plan Pro.
+- Repositorio público, información personal y archivos descargables: revisar minimización, metadatos y secretos históricos antes de publicar informe.
+- CORS wildcard en sitio estático: evaluar necesidad y ausencia de respuestas privadas; no constituye por sí solo vulnerabilidad.
+- Comprobación de firma PDF solo verifica formato básico, no autenticidad ni contenido malicioso.
+- Sin revisión independiente obligatoria ni checks CI exigidos; evaluar CodeQL y protección de secretos gratuitas disponibles para repositorios públicos.
+- MFA, copia independiente y restauración pendientes de comprobación.
+- No afirmar ausencia de vulnerabilidades ni cumplimiento integral ISO.
 
-## Referencias
-- https://www.iso.org/standard/27001
-- https://vercel.com/docs/project-configuration/git-configuration
-- https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP
-- https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html
+## Procedimiento de recuperación propuesto (no ejecutado)
+1. Antes de publicar, guardar SHA original 66b9ed8 y referencia del despliegue productivo actual; no eliminar despliegues anteriores. Crear respaldo independiente del repositorio y recursos, verificar restauración en entorno aislado.
+2. Con autorización, publicar mediante PR; verificar HTTP, cabeceras, navegación, Spotify, descargas y registros. Si hay pérdida funcional o errores relevantes, detener cambios y registrar incidente.
+3. Con autorización, usar Instant Rollback en Vercel al despliegue productivo inmediatamente anterior (limitación Hobby). Verificar dominio público, versión y funcionalidades. No confundir Preview con producción.
+4. Reconciliar Git mediante un PR de reversión del cambio defectuoso; no usar force push ni desactivar protección. Un rollback de Vercel no revierte Git ni necesariamente la configuración WAF; evaluar ésta por separado.
+5. Documentar incidente, tiempos, versión restaurada, causa y pruebas de recuperación. No hay RTO/RPO medidos ni simulacro de rollback realizado.
+
+## Próximas comprobaciones
+Revisar Security and quality / Advanced Security en GitHub: Secret scanning, Push protection, alertas Dependabot y CodeQL si aplican. No habilitar opciones de pago. Verificar MFA sin solicitar códigos. Validar alcance de producción antes de cualquier cambio de WAF. Preparar informe Word con evidencias al cierre, revisando información sensible antes de publicar.
+
+Referencias: https://www.iso.org/standard/27001 ; https://docs.github.com/en/code-security/getting-started/github-security-features ; https://vercel.com/docs/instant-rollback ; https://vercel.com/docs/security/vercel-waf/rule-configuration .
+
+Documento de seguimiento; selección parcial de controles, no SoA completa.
