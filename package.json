@@ -1,0 +1,15 @@
+{
+  "name": "ronal-estudio-portafolio",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "format": "prettier --write public/index.html public/styles.css public/main.js",
+    "format:check": "prettier --check public/index.html public/styles.css public/main.js",
+    "lint": "eslint public/main.js scripts/assemble-cybershield-report.cjs",
+    "check": "npm run format:check && npm run lint && node --check public/main.js && node --check scripts/assemble-cybershield-report.cjs"
+  },
+  "devDependencies": {
+    "eslint": "9.39.1",
+    "prettier": "3.6.2"
+  }
+}

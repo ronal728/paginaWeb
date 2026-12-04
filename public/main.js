@@ -1,3 +1,4 @@
+// Preferencias de accesibilidad y estado de navegación.
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let pageAnimation;
 const projects = [...document.querySelectorAll(".project")];
@@ -9,6 +10,7 @@ const categories = {
   "comunicacion-digital": { title: "Comunicación digital", description: "Experiencias de gestión de contenidos, producción audiovisual y difusión de información institucional.", filter: "comunicacion" }
 };
 
+// Navegación interna: selecciona la vista, actualiza el título y gestiona el foco.
 function showPage() {
   pageAnimation?.cancel();
   const route = location.hash.slice(1) || "inicio";
@@ -70,10 +72,12 @@ function showPage() {
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
+// Lista cerrada de informes autorizados para descarga.
 const reportFiles = Object.freeze({
   "Informe-LUKS-Ronal-Figueroa.pdf": "https://raw.githubusercontent.com/ronal728/paginaWeb/main/public/assets/Informe-LUKS-Ronal-Figueroa.pdf",
   "CyberShield_Web_Informe_Times_New_Roman_12.pdf": new URL("./assets/CyberShield_Web_Informe_Times_New_Roman_12.pdf", location.href).href
 });
+// Comprueba la disponibilidad del PDF de CyberShield antes de habilitar el botón.
 function loadSecurityAssets() {
   const link = document.querySelector("[data-cybershield-report]");
   if (!link || link.dataset.checked === "true") return;
@@ -93,10 +97,11 @@ function loadSecurityAssets() {
     })
     .catch(() => { status.textContent = "No se pudo comprobar el informe. Recarga la página."; });
 }
+// Inicialización de la navegación. showPage ya comprueba los informes cuando corresponde.
 window.addEventListener("hashchange", showPage);
 showPage();
-if (location.hash === "#proyectos") loadSecurityAssets();
 
+// Reproductor de Spotify: carga diferida y validación del origen.
 const music = document.querySelector(".music");
 const musicToggle = music.querySelector(".music-toggle");
 const musicPanel = music.querySelector("#music-panel");
@@ -134,6 +139,7 @@ music.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !musicPanel.inert) setMusicOpen(false);
 });
 
+// Reflejos de los botones de cristal, respetando la preferencia de movimiento reducido.
 const glassButtons = document.querySelectorAll(
   ".button, .filters a, .music-toggle, .icon-button, .project-button"
 );
@@ -167,7 +173,7 @@ for (const control of glassButtons) {
   control.addEventListener("pointercancel", resetReflection);
 }
 
-// Download the report without leaving the project, including HTMLPreview.
+// Descarga de informes sin salir del portafolio, incluida la vista HTMLPreview.
 document.addEventListener("click", async (event) => {
   const link = event.target instanceof Element ? event.target.closest(".report-download-link") : null;
   if (!link) return;
@@ -179,8 +185,7 @@ document.addEventListener("click", async (event) => {
   link.setAttribute("aria-busy", "true");
   status.textContent = "Preparando descarga…";
   try {
-    // Serve the report from this deployment; retain the exact trusted raw URL
-    // only for the existing HTMLPreview workflow.
+    // Sirve los informes desde el despliegue y conserva la URL autorizada para HTMLPreview.
     const preview = location.origin === "https://htmlpreview.github.io";
     const file = link.download;
     if (!Object.hasOwn(reportFiles, file) || link.href !== reportFiles[file]) throw new Error("Unexpected report URL");
