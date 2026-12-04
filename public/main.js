@@ -18,7 +18,7 @@ function showPage() {
   }
   let pageName = route;
   let title = "Ingeniería con propósito";
-  const category = categories[route];
+  const category = Object.hasOwn(categories, route) ? categories[route] : undefined;
   if (category) {
     pageName = "proyectos";
     title = category.title;
@@ -79,14 +79,18 @@ function setMusicOpen(open) {
   if (open && !player.firstElementChild) {
     const artistUrl = music.querySelector(".spotify-link").href;
     const source = new URL(artistUrl);
-    source.pathname = `/embed${source.pathname.replace(/^\/intl-[^/]+/, "")}`;
-    const frame = document.createElement("iframe");
-    frame.src = source.href;
-    frame.title = "Spotify · Bad Bunny";
-    frame.height = "152";
-    frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
-    frame.referrerPolicy = "strict-origin-when-cross-origin";
-    player.append(frame);
+    const artistPath = source.pathname.replace(/^\/intl-[^/]+/, "");
+    if (source.origin === "https://open.spotify.com" &&
+        !source.username && !source.password &&
+        /^\/artist\/[A-Za-z0-9]{22}$/.test(artistPath)) {
+      const frame = document.createElement("iframe");
+      frame.src = new URL("/embed" + artistPath, "https://open.spotify.com").href;
+      frame.title = "Spotify · Bad Bunny";
+      frame.height = "152";
+      frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      player.append(frame);
+    }
   }
   musicToggle.setAttribute("aria-expanded", String(open));
   musicPanel.classList.toggle("is-open", open);
@@ -137,7 +141,7 @@ for (const control of glassButtons) {
 
 // Download the report without leaving the project, including HTMLPreview.
 document.addEventListener("click", async (event) => {
-  const link = event.target.closest(".report-download-link");
+  const link = event.target instanceof Element ? event.target.closest(".report-download-link") : null;
   if (!link || link.href.startsWith("data:") || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   if (link.getAttribute("aria-busy") === "true") return;
@@ -145,10 +149,21 @@ document.addEventListener("click", async (event) => {
   link.setAttribute("aria-busy", "true");
   status.textContent = "Preparando descarga…";
   try {
-    const response = await fetch(link.href);
+    // Serve the report from this deployment; retain the exact trusted raw URL
+    // only for the existing HTMLPreview workflow.
+    const preview = location.origin === "https://htmlpreview.github.io";
+    const rawReport = "https://raw.githubusercontent.com/ronal728/paginaWeb/main/public/assets/Informe-LUKS-Ronal-Figueroa.pdf";
+    if (link.href !== rawReport) throw new Error("Unexpected report URL");
+    const source = preview ? rawReport : new URL("./assets/Informe-LUKS-Ronal-Figueroa.pdf", location.href).href;
+    const response = await fetch(source, {
+      redirect: "error",
+      credentials: preview ? "omit" : "same-origin"
+    });
     if (!response.ok) throw new Error("Download failed");
     const blob = await response.blob();
-    const url = URL.createObjectURL(blob);
+    const signature = await blob.slice(0, 5).text();
+    if (signature !== "%PDF-") throw new Error("Unexpected file format");
+    const url = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
     const anchor = document.createElement("a");
     anchor.href = url; anchor.download = link.download;
     document.body.append(anchor); anchor.click(); anchor.remove();
