@@ -72,24 +72,17 @@ function showPage() {
 
 const reportFiles = Object.freeze({
   "Informe-LUKS-Ronal-Figueroa.pdf": "https://raw.githubusercontent.com/ronal728/paginaWeb/main/public/assets/Informe-LUKS-Ronal-Figueroa.pdf",
-  "CyberShield_Web_Informe_Times_New_Roman_12.pdf": "https://raw.githubusercontent.com/ronal728/paginaWeb/main/public/assets/CyberShield_Web_Informe_Times_New_Roman_12.pdf"
+  "CyberShield_Web_Informe_Times_New_Roman_12.pdf": new URL("./assets/CyberShield_Web_Informe_Times_New_Roman_12.pdf", location.href).href
 });
-const securityArt = new Set(["luks-cifrado.webp", "cybershield-web.webp"]);
 function loadSecurityAssets() {
-  for (const img of document.querySelectorAll("img[data-security-art]")) {
-    if (!securityArt.has(img.dataset.securityArt) || img.dataset.artChecked === "true") continue;
-    img.dataset.artChecked = "true";
-    const candidate = new Image();
-    candidate.onload = () => { img.src = candidate.src; };
-    candidate.src = new URL("./assets/" + img.dataset.securityArt, location.href).href;
-  }
   const link = document.querySelector("[data-cybershield-report]");
   if (!link || link.dataset.checked === "true") return;
   link.dataset.checked = "true";
   const status = link.parentElement.querySelector(".download-status");
   const file = "CyberShield_Web_Informe_Times_New_Roman_12.pdf";
   const preview = location.origin === "https://htmlpreview.github.io";
-  const source = preview ? reportFiles[file] : new URL("./assets/" + file, location.href).href;
+  if (preview) { status.textContent = "Informe disponible en la versión de Vercel."; return; }
+  const source = reportFiles[file];
   fetch(source, { method: "HEAD", redirect: "error", credentials: preview ? "omit" : "same-origin" })
     .then(response => {
       const type = response.headers.get("content-type") || "";
@@ -98,7 +91,7 @@ function loadSecurityAssets() {
       link.removeAttribute("aria-disabled");
       status.textContent = "";
     })
-    .catch(() => { status.textContent = "Informe pendiente de incorporación en esta vista previa."; });
+    .catch(() => { status.textContent = "No se pudo comprobar el informe. Recarga la página."; });
 }
 window.addEventListener("hashchange", showPage);
 showPage();
