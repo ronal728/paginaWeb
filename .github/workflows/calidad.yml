@@ -2,9 +2,9 @@ name: Calidad del código
 on:
   push:
     branches: [feat/ciberseguridad-dos-proyectos, main]
-    paths: ['public/index.html', 'public/styles.css', 'public/main.js', 'scripts/**', 'package.json', 'package-lock.json', '.prettierrc.json', 'eslint.config.mjs', '.github/workflows/calidad.yml']
+    paths: ['public/index.html', 'public/styles.css', 'public/main.js', 'scripts/**', 'report-source/**', 'vercel.json', 'package.json', 'package-lock.json', '.prettierrc.json', 'eslint.config.mjs', '.github/workflows/calidad.yml']
   pull_request:
-    paths: ['public/index.html', 'public/styles.css', 'public/main.js', 'scripts/**', 'package.json', 'package-lock.json', '.prettierrc.json', 'eslint.config.mjs', '.github/workflows/calidad.yml']
+    paths: ['public/index.html', 'public/styles.css', 'public/main.js', 'scripts/**', 'report-source/**', 'vercel.json', 'package.json', 'package-lock.json', '.prettierrc.json', 'eslint.config.mjs', '.github/workflows/calidad.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,20 +21,8 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - name: Instalar herramientas de desarrollo
-        run: npm install --ignore-scripts --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Validar código formateado
         run: |
           npm run check
           node scripts/assemble-cybershield-report.cjs
-      - name: Recuperar lockfile actualizado
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/ciberseguridad-dos-proyectos'
-        run: |
-          node - <<'NODE'
-          const fs = require('node:fs');
-          for (const file of ['package-lock.json']) {
-            const data = fs.readFileSync(file).toString('base64');
-            for (let i=0; i<data.length; i+=768) {
-              console.log('FORMAT_EXPORT ' + file + ' ' + (i/768) + ' ' + data.slice(i,i+768));
-            }
-          }
-          NODE
