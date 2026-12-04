@@ -19,7 +19,7 @@ function showPage() {
   let pageName = route;
   let title = "Ingeniería con propósito";
   const category = Object.hasOwn(categories, route) ? categories[route] : undefined;
-  if (["ciberseguridad", "proyecto/cifrado-luks", "proyecto/cybershield-web"].includes(route)) {
+  if (["ciberseguridad", "proyecto/ciberseguridad", "proyecto/cifrado-luks", "proyecto/cybershield-web"].includes(route)) {
     pageName = "seguridad-detalle";
     loadSecurityAssets();
   } else if (category) {
