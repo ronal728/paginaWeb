@@ -4,10 +4,30 @@ let pageAnimation;
 const projects = [...document.querySelectorAll(".project")];
 const pages = [...document.querySelectorAll("[data-page]")];
 const categories = {
-  proyectos: { title: "Proyectos", description: "Aplicaciones, laboratorios de ciberseguridad y experiencias en el sector público y universitario.", filter: "todos" },
-  ciberseguridad: { title: "Ciberseguridad", description: "Laboratorios de la maestría para explorar la protección de datos y documentar su implementación.", filter: "seguridad" },
-  "paginas-web": { title: "Páginas web y aplicaciones", description: "Diseño de aplicaciones, administración web y gestión de plataformas digitales. Aquí puedes conocer mi aporte a cada proyecto.", filter: "web" },
-  "comunicacion-digital": { title: "Comunicación digital", description: "Experiencias de gestión de contenidos, producción audiovisual y difusión de información institucional.", filter: "comunicacion" }
+  proyectos: {
+    title: "Proyectos",
+    description:
+      "Aplicaciones, laboratorios de ciberseguridad y experiencias en el sector público y universitario.",
+    filter: "todos",
+  },
+  ciberseguridad: {
+    title: "Ciberseguridad",
+    description:
+      "Laboratorios de la maestría para explorar la protección de datos y documentar su implementación.",
+    filter: "seguridad",
+  },
+  "paginas-web": {
+    title: "Páginas web y aplicaciones",
+    description:
+      "Diseño de aplicaciones, administración web y gestión de plataformas digitales. Aquí puedes conocer mi aporte a cada proyecto.",
+    filter: "web",
+  },
+  "comunicacion-digital": {
+    title: "Comunicación digital",
+    description:
+      "Experiencias de gestión de contenidos, producción audiovisual y difusión de información institucional.",
+    filter: "comunicacion",
+  },
 };
 
 // Navegación interna: selecciona la vista, actualiza el título y gestiona el foco.
@@ -21,7 +41,14 @@ function showPage() {
   let pageName = route;
   let title = "Ingeniería con propósito";
   const category = Object.hasOwn(categories, route) ? categories[route] : undefined;
-  if (["ciberseguridad", "proyecto/ciberseguridad", "proyecto/cifrado-luks", "proyecto/cybershield-web"].includes(route)) {
+  if (
+    [
+      "ciberseguridad",
+      "proyecto/ciberseguridad",
+      "proyecto/cifrado-luks",
+      "proyecto/cybershield-web",
+    ].includes(route)
+  ) {
     pageName = "seguridad-detalle";
     loadSecurityAssets();
   } else if (category) {
@@ -31,7 +58,9 @@ function showPage() {
     document.querySelector("#project-title").textContent = title;
     document.querySelector(".section-heading > p").textContent = category.description;
     for (const project of projects) {
-      project.hidden = category.filter !== "todos" && !project.dataset.categories.split(" ").includes(category.filter);
+      project.hidden =
+        category.filter !== "todos" &&
+        !project.dataset.categories.split(" ").includes(category.filter);
     }
     for (const link of document.querySelectorAll("[data-filter]")) {
       link.toggleAttribute("data-active", link.dataset.filter === category.filter);
@@ -40,30 +69,44 @@ function showPage() {
     }
   } else if (route.startsWith("proyecto/")) {
     const slug = route.slice("proyecto/".length);
-    const project = projects.find(item => item.querySelector("[data-project]").dataset.project === slug);
+    const project = projects.find(
+      (item) => item.querySelector("[data-project]").dataset.project === slug
+    );
     pageName = project ? "detalle" : "no-encontrada";
     if (project) {
       title = project.querySelector("h3").textContent;
       document.querySelector("#detail-title").textContent = title;
-      document.querySelector("#detail-category").textContent = project.querySelector(".eyebrow").textContent;
-      document.querySelector("#detail-summary").textContent = project.querySelector(".card-content p").textContent;
-      document.querySelector("#detail-body").replaceChildren(project.querySelector("template").content.cloneNode(true));
+      document.querySelector("#detail-category").textContent =
+        project.querySelector(".eyebrow").textContent;
+      document.querySelector("#detail-summary").textContent =
+        project.querySelector(".card-content p").textContent;
+      document
+        .querySelector("#detail-body")
+        .replaceChildren(project.querySelector("template").content.cloneNode(true));
       const visual = project.querySelector("img, .task-illustration").cloneNode(true);
       document.querySelector("#detail-visual").replaceChildren(visual);
     }
   }
-  if (!pages.some(page => page.dataset.page === pageName)) pageName = "no-encontrada";
+  if (!pages.some((page) => page.dataset.page === pageName)) pageName = "no-encontrada";
   for (const page of pages) page.hidden = page.dataset.page !== pageName;
-  const activePage = pages.find(page => !page.hidden);
+  const activePage = pages.find((page) => !page.hidden);
   if (!reducedMotion.matches && activePage.animate) {
-    pageAnimation = activePage.animate([{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 360, easing: "cubic-bezier(.22,1,.36,1)" });
+    pageAnimation = activePage.animate(
+      [
+        { opacity: 0, transform: "translateY(16px)" },
+        { opacity: 1, transform: "translateY(0)" },
+      ],
+      { duration: 360, easing: "cubic-bezier(.22,1,.36,1)" }
+    );
   }
   const heading = activePage.querySelector("h1");
   title = heading.textContent.trim();
   document.title = title + " · Ronal Estudio";
   for (const link of document.querySelectorAll(".site-header a")) {
     const target = link.hash.slice(1);
-    const current = target === pageName || (target === "proyectos" && ["detalle", "seguridad-detalle"].includes(pageName));
+    const current =
+      target === pageName ||
+      (target === "proyectos" && ["detalle", "seguridad-detalle"].includes(pageName));
     if (current) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
@@ -74,8 +117,12 @@ function showPage() {
 
 // Lista cerrada de informes autorizados para descarga.
 const reportFiles = Object.freeze({
-  "Informe-LUKS-Ronal-Figueroa.pdf": "https://raw.githubusercontent.com/ronal728/paginaWeb/main/public/assets/Informe-LUKS-Ronal-Figueroa.pdf",
-  "CyberShield_Web_Informe_Times_New_Roman_12.pdf": new URL("./assets/CyberShield_Web_Informe_Times_New_Roman_12.pdf", location.href).href
+  "Informe-LUKS-Ronal-Figueroa.pdf":
+    "https://raw.githubusercontent.com/ronal728/paginaWeb/main/public/assets/Informe-LUKS-Ronal-Figueroa.pdf",
+  "CyberShield_Web_Informe_Times_New_Roman_12.pdf": new URL(
+    "./assets/CyberShield_Web_Informe_Times_New_Roman_12.pdf",
+    location.href
+  ).href,
 });
 // Comprueba la disponibilidad del PDF de CyberShield antes de habilitar el botón.
 function loadSecurityAssets() {
@@ -85,17 +132,27 @@ function loadSecurityAssets() {
   const status = link.parentElement.querySelector(".download-status");
   const file = "CyberShield_Web_Informe_Times_New_Roman_12.pdf";
   const preview = location.origin === "https://htmlpreview.github.io";
-  if (preview) { status.textContent = "Informe disponible en la versión de Vercel."; return; }
+  if (preview) {
+    status.textContent = "Informe disponible en la versión de Vercel.";
+    return;
+  }
   const source = reportFiles[file];
-  fetch(source, { method: "HEAD", redirect: "error", credentials: preview ? "omit" : "same-origin" })
-    .then(response => {
+  fetch(source, {
+    method: "HEAD",
+    redirect: "error",
+    credentials: preview ? "omit" : "same-origin",
+  })
+    .then((response) => {
       const type = response.headers.get("content-type") || "";
-      if (!response.ok || !/^(application\/pdf|application\/octet-stream)(;|$)/i.test(type)) throw new Error("Report unavailable");
+      if (!response.ok || !/^(application\/pdf|application\/octet-stream)(;|$)/i.test(type))
+        throw new Error("Report unavailable");
       link.href = reportFiles[file];
       link.removeAttribute("aria-disabled");
       status.textContent = "";
     })
-    .catch(() => { status.textContent = "No se pudo comprobar el informe. Recarga la página."; });
+    .catch(() => {
+      status.textContent = "No se pudo comprobar el informe. Recarga la página.";
+    });
 }
 // Inicialización de la navegación. showPage ya comprueba los informes cuando corresponde.
 window.addEventListener("hashchange", showPage);
@@ -113,9 +170,12 @@ function setMusicOpen(open) {
     const artistUrl = music.querySelector(".spotify-link").href;
     const source = new URL(artistUrl);
     const artistPath = source.pathname.replace(/^\/intl-[^/]+/, "");
-    if (source.origin === "https://open.spotify.com" &&
-        !source.username && !source.password &&
-        /^\/artist\/[A-Za-z0-9]{22}$/.test(artistPath)) {
+    if (
+      source.origin === "https://open.spotify.com" &&
+      !source.username &&
+      !source.password &&
+      /^\/artist\/[A-Za-z0-9]{22}$/.test(artistPath)
+    ) {
       const frame = document.createElement("iframe");
       frame.src = new URL("/embed" + artistPath, "https://open.spotify.com").href;
       frame.title = "Spotify · Bad Bunny";
@@ -144,7 +204,6 @@ const glassButtons = document.querySelectorAll(
   ".button, .filters a, .music-toggle, .icon-button, .project-button"
 );
 
-
 for (const control of glassButtons) {
   const surface = control.querySelector(".card-arrow") ?? control;
 
@@ -154,8 +213,8 @@ for (const control of glassButtons) {
     const bounds = surface.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
 
-    const x = Math.max(0, Math.min(100, (event.clientX - bounds.left) / bounds.width * 100));
-    const y = Math.max(0, Math.min(100, (event.clientY - bounds.top) / bounds.height * 100));
+    const x = Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100));
+    const y = Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100));
     surface.style.setProperty("--glass-x", `${Math.round(x)}%`);
     surface.style.setProperty("--glass-y", `${Math.round(y)}%`);
   }
@@ -165,9 +224,13 @@ for (const control of glassButtons) {
     surface.style.removeProperty("--glass-y");
   }
 
-  control.addEventListener("pointermove", (event) => {
-    if (event.pointerType !== "touch") positionReflection(event);
-  }, { passive: true });
+  control.addEventListener(
+    "pointermove",
+    (event) => {
+      if (event.pointerType !== "touch") positionReflection(event);
+    },
+    { passive: true }
+  );
   control.addEventListener("pointerdown", positionReflection);
   control.addEventListener("pointerleave", resetReflection);
   control.addEventListener("pointercancel", resetReflection);
@@ -175,10 +238,21 @@ for (const control of glassButtons) {
 
 // Descarga de informes sin salir del portafolio, incluida la vista HTMLPreview.
 document.addEventListener("click", async (event) => {
-  const link = event.target instanceof Element ? event.target.closest(".report-download-link") : null;
+  const link =
+    event.target instanceof Element ? event.target.closest(".report-download-link") : null;
   if (!link) return;
-  if (link.getAttribute("aria-disabled") === "true") { event.preventDefault(); return; }
-  if (link.href.startsWith("data:") || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (link.getAttribute("aria-disabled") === "true") {
+    event.preventDefault();
+    return;
+  }
+  if (
+    link.href.startsWith("data:") ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return;
   event.preventDefault();
   if (link.getAttribute("aria-busy") === "true") return;
   const status = link.parentElement.querySelector(".download-status");
@@ -188,12 +262,13 @@ document.addEventListener("click", async (event) => {
     // Sirve los informes desde el despliegue y conserva la URL autorizada para HTMLPreview.
     const preview = location.origin === "https://htmlpreview.github.io";
     const file = link.download;
-    if (!Object.hasOwn(reportFiles, file) || link.href !== reportFiles[file]) throw new Error("Unexpected report URL");
+    if (!Object.hasOwn(reportFiles, file) || link.href !== reportFiles[file])
+      throw new Error("Unexpected report URL");
     const rawReport = reportFiles[file];
     const source = preview ? rawReport : new URL("./assets/" + file, location.href).href;
     const response = await fetch(source, {
       redirect: "error",
-      credentials: preview ? "omit" : "same-origin"
+      credentials: preview ? "omit" : "same-origin",
     });
     if (!response.ok) throw new Error("Download failed");
     const blob = await response.blob();
@@ -201,11 +276,16 @@ document.addEventListener("click", async (event) => {
     if (signature !== "%PDF-") throw new Error("Unexpected file format");
     const url = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
     const anchor = document.createElement("a");
-    anchor.href = url; anchor.download = link.download;
-    document.body.append(anchor); anchor.click(); anchor.remove();
+    anchor.href = url;
+    anchor.download = link.download;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     status.textContent = "Descarga iniciada.";
   } catch {
     status.textContent = "No se pudo descargar el informe. Inténtalo de nuevo.";
-  } finally { link.removeAttribute("aria-busy"); }
+  } finally {
+    link.removeAttribute("aria-busy");
+  }
 });
