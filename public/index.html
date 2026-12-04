@@ -80,7 +80,7 @@
 
         <article class="project" data-categories="seguridad">
           <a class="project-button" href="#proyecto/cifrado-luks" aria-labelledby="luks-title" data-project="cifrado-luks">
-            <img src="./assets/seguridad.webp" width="510" height="680" alt="" loading="lazy">
+            <img src="./assets/seguridad.webp" data-security-art="luks-cifrado.webp" width="510" height="680" alt="" loading="lazy">
             <div class="card-content">
               <span class="eyebrow">Ciberseguridad · Laboratorio</span>
               <h3 id="luks-title">Cifrado de discos con LUKS</h3>
@@ -93,6 +93,18 @@
             <dl><dt>Herramientas</dt><dd>Ubuntu, VirtualBox, LUKS y cryptsetup.</dd><dt>Contexto</dt><dd>Práctica académica de la Maestría en Ciberseguridad.</dd></dl>
 <div class="report-download"><a class="button report-download-link" href="https://raw.githubusercontent.com/ronal728/paginaWeb/main/public/assets/Informe-LUKS-Ronal-Figueroa.pdf" download="Informe-LUKS-Ronal-Figueroa.pdf">Descargar informe LUKS <svg class="contact-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v2"/><path d="M3 7h6l2 3h10l-2 10H4L2 9a2 2 0 0 1 1-2Z"/><path d="M12 12v5m-2-2 2 2 2-2"/></svg></a><p class="download-status" role="status"></p></div>
           </template>
+        </article>
+
+        <article class="project" data-categories="seguridad">
+          <a class="project-button" href="#proyecto/cybershield-web" aria-labelledby="cybershield-title" data-project="cybershield-web">
+            <img src="./assets/web.webp" data-security-art="cybershield-web.webp" width="510" height="680" alt="" loading="lazy">
+            <div class="card-content">
+              <span class="eyebrow">Ciberseguridad · Proyecto profesional</span>
+              <h3 id="cybershield-title">CyberShield Web</h3>
+              <p>Auditoría y fortalecimiento de seguridad de mi portafolio con referencia a ISO/IEC 27001:2022.</p>
+              <span class="card-arrow" aria-hidden="true"><span class="nav-arrow" aria-hidden="true"></span></span>
+            </div>
+          </a>
         </article>
 
         <article class="project project-web" data-categories="web comunicacion">
@@ -165,6 +177,34 @@
       <div class="detail-layout">
         <div id="detail-visual"></div>
         <div id="detail-body"></div>
+      </div>
+    </section>
+    <section class="shell detail-page security-page" data-page="seguridad-detalle" aria-labelledby="security-title" hidden>
+      <a class="button back-link" href="#proyectos"><span class="nav-arrow nav-arrow-back" aria-hidden="true"></span> Volver a proyectos</a>
+      <p class="eyebrow section-label security-eyebrow">Ciberseguridad · Proyectos</p>
+      <h1 id="security-title">Ciberseguridad</h1>
+      <p class="page-lede security-summary">Protección de datos, desarrollo seguro y gestión de riesgos en entornos prácticos y reales.</p>
+      <div class="security-grid">
+        <article class="security-project" aria-labelledby="security-luks-title">
+          <div class="security-visual"><img src="./assets/seguridad.webp" data-security-art="luks-cifrado.webp" width="510" height="680" alt="Ilustración de almacenamiento protegido" loading="lazy"></div>
+          <h2 id="security-luks-title">Cifrado de discos con LUKS</h2>
+          <p>Desarrollé un laboratorio práctico enfocado en la protección de información sensible mediante el cifrado de discos en Linux.</p>
+          <p>Implementé un volumen cifrado en Ubuntu, comprobé el acceso protegido a los datos y configuré su montaje durante el inicio del sistema operativo mediante crypttab y fstab.</p>
+          <div class="security-field"><h3>Herramientas</h3><p>Ubuntu, VirtualBox, LUKS y cryptsetup.</p></div>
+          <div class="security-field"><h3>Competencias aplicadas</h3><p>Cifrado de datos, administración Linux, confidencialidad y seguridad de almacenamiento.</p></div>
+          <div class="security-field"><h3>Contexto</h3><p>Práctica académica de la Maestría en Ciberseguridad.</p></div>
+          <div class="report-download security-download"><a class="button report-download-link" href="https://raw.githubusercontent.com/ronal728/paginaWeb/main/public/assets/Informe-LUKS-Ronal-Figueroa.pdf" download="Informe-LUKS-Ronal-Figueroa.pdf">Descargar informe LUKS <svg class="contact-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v2"/><path d="M3 7h6l2 3h10l-2 10H4L2 9a2 2 0 0 1 1-2Z"/><path d="M12 12v5m-2-2 2 2 2-2"/></svg></a><p class="download-status" role="status"></p></div>
+        </article>
+        <article class="security-project" aria-labelledby="security-web-title">
+          <div class="security-visual"><img src="./assets/web.webp" data-security-art="cybershield-web.webp" width="510" height="680" alt="Ilustración de protección de una aplicación web" loading="lazy"></div>
+          <h2 id="security-web-title">CyberShield Web</h2>
+          <p>Desarrollé un proyecto de auditoría y fortalecimiento de mi portafolio en un entorno real de producción, utilizando ISO/IEC 27001:2022 como marco de referencia para gestionar riesgos y aplicar controles de seguridad.</p>
+          <p>Reforcé el código, verifiqué seis cabeceras HTTP y TLS 1.3, configuré controles de acceso y comprobé la restauración de respaldos. Validé nueve funciones del sitio; las reglas WAF personalizadas se probaron en Preview en modo registro.</p>
+          <div class="security-field"><h3>Herramientas</h3><p>GitHub, Vercel, CodeQL, JavaScript, WAF, MFA, PowerShell y SHA-256.</p></div>
+          <div class="security-field"><h3>Competencias aplicadas</h3><p>Gestión de riesgos, auditoría técnica, desarrollo seguro, control de accesos y continuidad tecnológica.</p></div>
+          <div class="security-field"><h3>Contexto</h3><p>Proyecto profesional aplicado al portafolio. Referencia a ISO/IEC 27001:2022; no constituye certificación.</p></div>
+          <div class="report-download security-download"><a class="button report-download-link" data-cybershield-report aria-disabled="true" role="link" download="CyberShield_Web_Informe_Times_New_Roman_12.pdf">Descargar informe CyberShield <svg class="contact-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v2"/><path d="M3 7h6l2 3h10l-2 10H4L2 9a2 2 0 0 1 1-2Z"/><path d="M12 12v5m-2-2 2 2 2-2"/></svg></a><p class="download-status" role="status">Comprobando disponibilidad del informe…</p></div>
+        </article>
       </div>
     </section>
     <section class="shell detail-page" data-page="no-encontrada" hidden>
