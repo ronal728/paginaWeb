@@ -19,8 +19,12 @@ function showPage() {
   let pageName = route;
   let title = "Ingeniería con propósito";
   const category = Object.hasOwn(categories, route) ? categories[route] : undefined;
-  if (category) {
+  if (["ciberseguridad", "proyecto/cifrado-luks", "proyecto/cybershield-web"].includes(route)) {
+    pageName = "seguridad-detalle";
+    loadSecurityAssets();
+  } else if (category) {
     pageName = "proyectos";
+    loadSecurityAssets();
     title = category.title;
     document.querySelector("#project-title").textContent = title;
     document.querySelector(".section-heading > p").textContent = category.description;
@@ -57,7 +61,7 @@ function showPage() {
   document.title = title + " · Ronal Estudio";
   for (const link of document.querySelectorAll(".site-header a")) {
     const target = link.hash.slice(1);
-    const current = target === pageName || (target === "proyectos" && pageName === "detalle");
+    const current = target === pageName || (target === "proyectos" && ["detalle", "seguridad-detalle"].includes(pageName));
     if (current) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
@@ -66,8 +70,39 @@ function showPage() {
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
+const reportFiles = Object.freeze({
+  "Informe-LUKS-Ronal-Figueroa.pdf": "https://raw.githubusercontent.com/ronal728/paginaWeb/main/public/assets/Informe-LUKS-Ronal-Figueroa.pdf",
+  "CyberShield_Web_Informe_Times_New_Roman_12.pdf": "https://raw.githubusercontent.com/ronal728/paginaWeb/main/public/assets/CyberShield_Web_Informe_Times_New_Roman_12.pdf"
+});
+const securityArt = new Set(["luks-cifrado.webp", "cybershield-web.webp"]);
+function loadSecurityAssets() {
+  for (const img of document.querySelectorAll("img[data-security-art]")) {
+    if (!securityArt.has(img.dataset.securityArt) || img.dataset.artChecked === "true") continue;
+    img.dataset.artChecked = "true";
+    const candidate = new Image();
+    candidate.onload = () => { img.src = candidate.src; };
+    candidate.src = new URL("./assets/" + img.dataset.securityArt, location.href).href;
+  }
+  const link = document.querySelector("[data-cybershield-report]");
+  if (!link || link.dataset.checked === "true") return;
+  link.dataset.checked = "true";
+  const status = link.parentElement.querySelector(".download-status");
+  const file = "CyberShield_Web_Informe_Times_New_Roman_12.pdf";
+  const preview = location.origin === "https://htmlpreview.github.io";
+  const source = preview ? reportFiles[file] : new URL("./assets/" + file, location.href).href;
+  fetch(source, { method: "HEAD", redirect: "error", credentials: preview ? "omit" : "same-origin" })
+    .then(response => {
+      const type = response.headers.get("content-type") || "";
+      if (!response.ok || !/^(application\/pdf|application\/octet-stream)(;|$)/i.test(type)) throw new Error("Report unavailable");
+      link.href = reportFiles[file];
+      link.removeAttribute("aria-disabled");
+      status.textContent = "";
+    })
+    .catch(() => { status.textContent = "Informe pendiente de incorporación en esta vista previa."; });
+}
 window.addEventListener("hashchange", showPage);
 showPage();
+if (location.hash === "#proyectos") loadSecurityAssets();
 
 const music = document.querySelector(".music");
 const musicToggle = music.querySelector(".music-toggle");
@@ -142,7 +177,9 @@ for (const control of glassButtons) {
 // Download the report without leaving the project, including HTMLPreview.
 document.addEventListener("click", async (event) => {
   const link = event.target instanceof Element ? event.target.closest(".report-download-link") : null;
-  if (!link || link.href.startsWith("data:") || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (!link) return;
+  if (link.getAttribute("aria-disabled") === "true") { event.preventDefault(); return; }
+  if (link.href.startsWith("data:") || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   if (link.getAttribute("aria-busy") === "true") return;
   const status = link.parentElement.querySelector(".download-status");
@@ -152,9 +189,10 @@ document.addEventListener("click", async (event) => {
     // Serve the report from this deployment; retain the exact trusted raw URL
     // only for the existing HTMLPreview workflow.
     const preview = location.origin === "https://htmlpreview.github.io";
-    const rawReport = "https://raw.githubusercontent.com/ronal728/paginaWeb/main/public/assets/Informe-LUKS-Ronal-Figueroa.pdf";
-    if (link.href !== rawReport) throw new Error("Unexpected report URL");
-    const source = preview ? rawReport : new URL("./assets/Informe-LUKS-Ronal-Figueroa.pdf", location.href).href;
+    const file = link.download;
+    if (!Object.hasOwn(reportFiles, file) || link.href !== reportFiles[file]) throw new Error("Unexpected report URL");
+    const rawReport = reportFiles[file];
+    const source = preview ? rawReport : new URL("./assets/" + file, location.href).href;
     const response = await fetch(source, {
       redirect: "error",
       credentials: preview ? "omit" : "same-origin"
