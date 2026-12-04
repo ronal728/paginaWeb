@@ -25,3 +25,11 @@ npm run check
 ```
 
 Prettier normaliza la presentación del código y ESLint comprueba errores estáticos de JavaScript. Estas revisiones no sustituyen las pruebas funcionales ni las auditorías de seguridad. El PDF de CyberShield se reconstruye mediante el script de compilación y se verifica por SHA-256.
+
+## Docker (desarrollo local)
+
+```bash
+docker compose up -d --build --wait
+```
+
+Abrir <http://127.0.0.1:8080>. Para detenerlo: `docker compose down`. Consulta [contenerización y seguridad](docs/docker-seguridad.md) para conocer los controles y las pruebas. Vercel conserva su despliegue independiente.

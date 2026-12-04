@@ -1,0 +1,15 @@
+# Permitir únicamente los archivos que necesita la compilación.
+**
+!public/
+!public/**
+!scripts/
+!scripts/assemble-cybershield-report.cjs
+!report-source/
+!report-source/cybershield/
+!report-source/cybershield/*.part
+!docker/
+!docker/Dockerfile
+!docker/nginx.conf
+**/.env
+**/.env.*
+**/.git
