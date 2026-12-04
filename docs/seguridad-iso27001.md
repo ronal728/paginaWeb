@@ -54,3 +54,11 @@ Revisar Security and quality / Advanced Security en GitHub: Secret scanning, Pus
 Referencias: https://www.iso.org/standard/27001 ; https://docs.github.com/en/code-security/getting-started/github-security-features ; https://vercel.com/docs/instant-rollback ; https://vercel.com/docs/security/vercel-waf/rule-configuration .
 
 Documento de seguimiento; selección parcial de controles, no SoA completa.
+
+## GO10 — Evidencias de seguridad avanzada (03/12/2026, Colombia)
+- Capturas del propietario: notificación privada de vulnerabilidades, Dependency graph, Dependabot alerts, Malware alerts, Secret Protection y Push protection habilitados. Actualizaciones automáticas de Dependabot y AI Scan permanecen desactivadas.
+- CodeQL default setup: JavaScript/TypeScript, suite Default, runner estándar, eventos push/PR a main y ramas protegidas, calendario semanal. Ejecución inicial [47253834482](https://github.com/ronal728/paginaWeb/actions/runs/47253834482) completada con éxito para main (66b9ed8), duración observada 58 s. Panel Code scanning filtrado a main: 0 abiertas y 0 cerradas. No implica ausencia absoluta de vulnerabilidades.
+- Paneles Secret scanning, Dependabot vulnerabilities y Malware alerts: 0 abiertas y 0 cerradas en cada captura. No demuestran inspección de todos los formatos de secretos, dependencias no inventariadas ni archivos binarios.
+- PR #1 permanecía abierto y sin checks para el commit 94ad454 antes de GO10. Se añade SECURITY.md únicamente a security-hardening; se consultará si los nuevos commits disparan un análisis del PR. No se considera validada la rama reforzada mediante CodeQL hasta observar ejecución y resultados asociados.
+- Política de seguridad: canal privado de reportes, alcance autorizado, divulgación responsable y gestión de incidentes. Contribuye a A.6.8, A.8.8, A.8.25 y A.8.32. La política no estará publicada como política predeterminada hasta incorporarse a main con autorización.
+- MFA de cuentas pendiente de verificación por el propietario en configuración de GitHub y Vercel; no solicitar códigos, QR ni claves de recuperación. No se ha probado restauración independiente. No se autoriza fusión, despliegue productivo ni pagos.
