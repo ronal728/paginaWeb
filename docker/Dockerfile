@@ -1,5 +1,5 @@
 # Etapa de compilación: reconstruir y verificar el informe, sin instalar dependencias.
-FROM node:24.23.0-alpine3.24 AS build
+FROM node:24.23.0-alpine3.24@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS build
 WORKDIR /app
 COPY public/ public/
 COPY scripts/assemble-cybershield-report.cjs scripts/

@@ -25,7 +25,7 @@ Abrir http://127.0.0.1:8080/#ciberseguridad. Para detener el entorno: `docker co
 - Validación SHA-256 del PDF en compilación y por HTTP.
 - Trivy: revisión automática de vulnerabilidades altas y críticas, incluidas las que no tienen corrección. Los hallazgos hacen fallar la tarea; no se ignoran automáticamente.
 
-NGINX y Trivy tienen referencias inmutables por digest. La etapa de Node.js usa una versión específica por etiqueta; actualizar los componentes requiere revisar y probar los cambios. El análisis es puntual y no garantiza ausencia de vulnerabilidades futuras.
+Node.js, NGINX y Trivy tienen referencias inmutables por digest; actualizar los componentes requiere revisar y probar los cambios. El análisis es puntual y no garantiza ausencia de vulnerabilidades futuras.
 
 El entorno local usa HTTP únicamente en loopback. No reemplaza TLS, WAF ni controles de acceso de Vercel. Para publicar servicios fuera del equipo se requiere diseñar HTTPS, autenticación, monitorización y protección de datos.
 

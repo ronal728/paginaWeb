@@ -46,4 +46,4 @@ assert mime == "application/pdf" and luks.startswith(b"%PDF-")
 for missing in ("/no-existe", "/report-source/cybershield/00.part", "/package.json"):
     fetch(missing, 404)
 fetch("/.env", 403)
-print("HTTP, recursos, seis cabeceras, informes y SHA-256: verificados.")
+print(f"HTTP, recursos, {len(HEADERS)} cabeceras, informes y SHA-256: verificados.")

@@ -55,6 +55,7 @@ jobs:
           trap 'rm -rf "$archive"' EXIT
           docker image save ronal-estudio:local -o "$archive/image.tar"
           docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" --env TRIVY_CACHE_DIR=/tmp/trivy-cache \
             --mount "type=bind,src=$archive,dst=/scan,readonly" \
             ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
             image --input /scan/image.tar --scanners vuln --severity HIGH,CRITICAL \
