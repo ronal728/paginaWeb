@@ -117,10 +117,8 @@ function showPage() {
 
 // Lista cerrada de informes autorizados para descarga.
 const reportFiles = Object.freeze({
-  "Ronal_Figueroa_Taller_DVWA.pdf": new URL(
-    "./assets/Ronal_Figueroa_Taller_DVWA.pdf",
-    location.href
-  ).href,
+  "Ronal_Figueroa_Taller_DVWA.pdf": new URL("./assets/Ronal_Figueroa_Taller_DVWA.pdf", location.href)
+    .href,
   "Informe-LUKS-Ronal-Figueroa.pdf":
     "https://raw.githubusercontent.com/ronal728/paginaWeb/main/public/assets/Informe-LUKS-Ronal-Figueroa.pdf",
   "CyberShield_Web_Informe_Times_New_Roman_12.pdf": new URL(
@@ -293,3 +291,95 @@ document.addEventListener("click", async (event) => {
     link.removeAttribute("aria-busy");
   }
 });
+
+
+// Carrusel local: reutiliza los proyectos y sus enlaces de descarga autorizados.
+function initSecurityCarousel() {
+  const grid = document.querySelector(".security-grid");
+  if (!grid) return;
+  const items = [...grid.querySelectorAll(".security-project")];
+  if (items.length < 2) return;
+  const stage = document.createElement("div");
+  stage.className = "security-carousel-stage";
+  stage.setAttribute("role", "group");
+  stage.setAttribute("aria-label", "Seleccionar proyecto de ciberseguridad");
+  const count = document.createElement("p");
+  count.className = "security-carousel-count";
+  count.setAttribute("aria-live", "polite");
+  let active = 1;
+  let start = null;
+  let swiped = false;
+  const cards = items.map((item, index) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "security-carousel-card";
+    const image = item.querySelector("img").cloneNode(true);
+    image.alt = "";
+    image.loading = "eager";
+    image.draggable = false;
+    const label = document.createElement("span");
+    label.textContent = item.querySelector("h2").textContent;
+    card.append(image, label);
+    card.addEventListener("click", () => {
+      if (!swiped) select(index);
+    });
+    stage.append(card);
+    return card;
+  });
+
+  function select(index) {
+    active = (index + items.length) % items.length;
+    for (const [i, card] of cards.entries()) {
+      const offset = (i - active + items.length) % items.length;
+      card.dataset.position = offset === 0 ? "center" : offset === 1 ? "right" : "left";
+      card.setAttribute("aria-pressed", String(i === active));
+      items[i].hidden = i !== active;
+    }
+    count.textContent = "Proyecto " + (active + 1) + " de " + items.length + " · Desliza para explorar";
+    if (!reducedMotion.matches && items[active].animate) {
+      items[active].animate(
+        [
+          { opacity: 0, transform: "translateY(10px)" },
+          { opacity: 1, transform: "translateY(0)" },
+        ],
+        { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" }
+      );
+    }
+  }
+
+  for (const direction of [-1, 1]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className =
+      "button security-carousel-arrow " +
+      (direction < 0 ? "security-carousel-prev" : "security-carousel-next");
+    button.textContent = direction < 0 ? "‹" : "›";
+    button.setAttribute("aria-label", direction < 0 ? "Proyecto anterior" : "Proyecto siguiente");
+    button.addEventListener("click", () => select(active + direction));
+    stage.append(button);
+  }
+  stage.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    select(active + (event.key === "ArrowLeft" ? -1 : 1));
+    cards[active].focus({ preventScroll: true });
+  });
+  stage.addEventListener("pointerdown", (event) => {
+    swiped = false;
+    start = event.clientX;
+  });
+  stage.addEventListener("pointerup", (event) => {
+    if (start !== null && Math.abs(event.clientX - start) > 35) {
+      swiped = true;
+      select(active + (event.clientX < start ? 1 : -1));
+    }
+    start = null;
+  });
+  stage.addEventListener("pointercancel", () => {
+    start = null;
+  });
+  grid.prepend(stage, count);
+  grid.classList.add("carousel-ready");
+  select(active);
+}
+initSecurityCarousel();
