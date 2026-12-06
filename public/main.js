@@ -544,6 +544,7 @@ function applyGlobalStarBorder() {
     'button, .button, .nav-links a, .nav-contact, .filters a, .card-arrow, .music-toggle, .footer-icon'
   );
   for (const control of controls) {
+    if (control.closest(".site-header") || control.matches(".back-link")) continue;
     if (control.classList.contains("star-border-host")) continue;
     if (getComputedStyle(control).position === "static") control.style.position = "relative";
     control.classList.add("star-border-host");
