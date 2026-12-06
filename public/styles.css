@@ -1676,17 +1676,20 @@ h1[tabindex="-1"]:focus {
   }
 }
 
-/* Scroll Expand: la fotografía original se abre hasta los bordes al desplazarse. */
+/* Scroll Expand: amplía el carrusel sin modificar los informes ni la portada. */
 @media (prefers-reduced-motion: no-preference) {
-  .hero.scroll-expand-ready {
-    clip-path: inset(0 var(--hero-expand-inset, 5%) round var(--hero-expand-radius, 24px));
+  .security-carousel-stage.scroll-expand-ready {
+    max-width: 100%;
+    width: var(--security-expand-width, 84%);
+    height: clamp(155px, 25vh, 240px);
+    transition: width 160ms ease-out;
   }
-  .hero.scroll-expand-ready .hero-layout {
-    min-height: max(555px, calc(100svh + 120px));
+  .security-carousel-stage.scroll-expand-ready .security-carousel-card[data-position="center"] {
+    transform: translateX(-50%) scale(var(--security-expand-scale, 0.94));
   }
 }
 @media (max-width: 650px) and (prefers-reduced-motion: no-preference) {
-  .hero.scroll-expand-ready .hero-layout {
-    min-height: max(540px, calc(100svh + 90px));
+  .security-carousel-stage.scroll-expand-ready {
+    width: var(--security-expand-width, 84%);
   }
 }

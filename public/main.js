@@ -503,24 +503,26 @@ function initProjectCrosshair() {
 }
 initProjectCrosshair();
 
-// Scroll Expand, adaptación local del efecto de React Bits a la portada existente.
-function initHeroScrollExpand() {
-  const hero = document.querySelector('[data-page="inicio"]');
-  if (!hero) return;
+// Scroll Expand: adaptación local al carrusel de Ciberseguridad.
+function initSecurityScrollExpand() {
+  const page = document.querySelector(".security-page");
+  const stage = page?.querySelector(".security-carousel-stage");
+  if (!stage) return;
   let frame = 0;
 
   function render() {
     frame = 0;
-    if (hero.hidden || reducedMotion.matches) {
-      hero.classList.remove("scroll-expand-ready");
+    if (page.hidden || reducedMotion.matches) {
+      stage.classList.remove("scroll-expand-ready");
       return;
     }
-    hero.classList.add("scroll-expand-ready");
-    const distance = Math.max(90, Math.min(180, window.innerHeight * 0.2));
-    const progress = Math.max(0, Math.min(1, window.scrollY / distance));
+    stage.classList.add("scroll-expand-ready");
+    const distance = Math.max(80, Math.min(160, window.innerHeight * 0.18));
+    const available = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = Math.max(0, Math.min(1, window.scrollY / Math.max(1, Math.min(distance, available))));
     const eased = 1 - (1 - progress) ** 2;
-    hero.style.setProperty("--hero-expand-inset", (5 * (1 - eased)).toFixed(3) + "%");
-    hero.style.setProperty("--hero-expand-radius", (24 * (1 - eased)).toFixed(2) + "px");
+    stage.style.setProperty("--security-expand-width", (84 + 16 * eased).toFixed(2) + "%");
+    stage.style.setProperty("--security-expand-scale", (0.94 + 0.06 * eased).toFixed(3));
   }
 
   function schedule() {
@@ -531,6 +533,7 @@ function initHeroScrollExpand() {
   window.addEventListener("resize", schedule);
   window.addEventListener("hashchange", schedule);
   reducedMotion.addEventListener("change", schedule);
+  page.addEventListener("click", schedule);
   render();
 }
-initHeroScrollExpand();
+initSecurityScrollExpand();
