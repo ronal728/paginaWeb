@@ -80,11 +80,24 @@ function showPage() {
         project.querySelector(".eyebrow").textContent;
       document.querySelector("#detail-summary").textContent =
         project.querySelector(".card-content p").textContent;
-      document
-        .querySelector("#detail-body")
-        .replaceChildren(project.querySelector("template").content.cloneNode(true));
+      const detailBody = document.querySelector("#detail-body");
+      detailBody.dataset.project = slug;
+      detailBody.replaceChildren(project.querySelector("template").content.cloneNode(true));
       const visual = project.querySelector("img, .task-illustration").cloneNode(true);
-      document.querySelector("#detail-visual").replaceChildren(visual);
+      if (visual instanceof HTMLImageElement && visual.dataset.detailSrc) {
+        visual.src = visual.dataset.detailSrc;
+        visual.width = 510;
+        visual.height = 680;
+        delete visual.dataset.detailSrc;
+      }
+      const detailVisual = document.querySelector("#detail-visual");
+      detailVisual.replaceChildren(visual);
+      if (slug === "gestion-digital") {
+        const border = document.createElement("span");
+        border.className = "star-border-track municipal-image-border";
+        border.setAttribute("aria-hidden", "true");
+        detailVisual.append(border);
+      }
     }
   }
   if (!pages.some((page) => page.dataset.page === pageName)) pageName = "no-encontrada";
@@ -99,6 +112,7 @@ function showPage() {
       { duration: 360, easing: "cubic-bezier(.22,1,.36,1)" }
     );
   }
+  if (pageName === "proyectos") animateProjectOverview(activePage);
   const heading = activePage.querySelector("h1");
   title = heading.textContent.trim();
   document.title = title + " · Ronal Estudio";
@@ -117,6 +131,8 @@ function showPage() {
 
 // Lista cerrada de informes autorizados para descarga.
 const reportFiles = Object.freeze({
+  "Ronal_Figueroa_Taller_DVWA.pdf": new URL("./assets/Ronal_Figueroa_Taller_DVWA.pdf", location.href)
+    .href,
   "Informe-LUKS-Ronal-Figueroa.pdf":
     "https://raw.githubusercontent.com/ronal728/paginaWeb/main/public/assets/Informe-LUKS-Ronal-Figueroa.pdf",
   "CyberShield_Web_Informe_Times_New_Roman_12.pdf": new URL(
@@ -289,3 +305,455 @@ document.addEventListener("click", async (event) => {
     link.removeAttribute("aria-busy");
   }
 });
+
+
+// Carrusel local: reutiliza los proyectos y sus enlaces de descarga autorizados.
+function initSecurityCarousel() {
+  const grid = document.querySelector(".security-grid");
+  if (!grid) return;
+  const items = [...grid.querySelectorAll(".security-project")];
+  if (items.length < 2) return;
+  const stage = document.createElement("div");
+  stage.className = "security-carousel-stage";
+  stage.setAttribute("role", "group");
+  stage.setAttribute("aria-label", "Seleccionar proyecto de ciberseguridad");
+  const count = document.createElement("p");
+  count.className = "security-carousel-count";
+  count.setAttribute("aria-live", "polite");
+  let active = 1;
+  let start = null;
+  let swiped = false;
+  const cards = items.map((item, index) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "security-carousel-card";
+    const image = item.querySelector("img").cloneNode(true);
+    image.alt = "";
+    image.loading = "eager";
+    image.draggable = false;
+    const label = document.createElement("span");
+    label.textContent = item.querySelector("h2").textContent;
+    card.append(image, label);
+    card.addEventListener("click", () => {
+      if (!swiped) select(index);
+    });
+    stage.append(card);
+    return card;
+  });
+
+  function select(index) {
+    active = (index + items.length) % items.length;
+    for (const [i, card] of cards.entries()) {
+      const offset = (i - active + items.length) % items.length;
+      card.dataset.position = offset === 0 ? "center" : offset === 1 ? "right" : "left";
+      card.setAttribute("aria-pressed", String(i === active));
+      items[i].hidden = i !== active;
+    }
+    count.textContent = "Proyecto " + (active + 1) + " de " + items.length + " · Desliza para explorar";
+    if (!reducedMotion.matches && items[active].animate) {
+      items[active].animate(
+        [
+          { opacity: 0, transform: "translateY(10px)" },
+          { opacity: 1, transform: "translateY(0)" },
+        ],
+        { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" }
+      );
+    }
+  }
+
+  for (const direction of [-1, 1]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className =
+      "button security-carousel-arrow " +
+      (direction < 0 ? "security-carousel-prev" : "security-carousel-next");
+    button.textContent = direction < 0 ? "‹" : "›";
+    button.setAttribute("aria-label", direction < 0 ? "Proyecto anterior" : "Proyecto siguiente");
+    button.addEventListener("click", () => select(active + direction));
+    stage.append(button);
+  }
+  stage.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    select(active + (event.key === "ArrowLeft" ? -1 : 1));
+    cards[active].focus({ preventScroll: true });
+  });
+  stage.addEventListener("pointerdown", (event) => {
+    swiped = false;
+    start = event.clientX;
+  });
+  stage.addEventListener("pointerup", (event) => {
+    if (start !== null && Math.abs(event.clientX - start) > 35) {
+      swiped = true;
+      select(active + (event.clientX < start ? 1 : -1));
+    }
+    start = null;
+  });
+  stage.addEventListener("pointercancel", () => {
+    start = null;
+  });
+  grid.prepend(stage, count);
+  grid.classList.add("carousel-ready");
+  select(active);
+}
+initSecurityCarousel();
+
+// Año del pie de página, sin dependencias externas.
+const footerYear = document.querySelector("#footer-year");
+if (footerYear) footerYear.textContent = String(new Date().getFullYear());
+
+// Local adaptations of Animated Content, Fade Content and Magnet.
+function animateProjectOverview(page) {
+  if (reducedMotion.matches) return;
+  const heading = page.querySelector(".section-heading");
+  heading.animate([{ opacity: 0, filter: "blur(5px)" }, { opacity: 1, filter: "blur(0)" }], {
+    duration: 480,
+    easing: "ease-out",
+  });
+  const cards = [...page.querySelectorAll(".project:not([hidden])")];
+  for (const [index, card] of cards.entries()) {
+    card.animate(
+      [
+        { opacity: 0, transform: "translateY(20px) scale(.98)" },
+        { opacity: 1, transform: "translateY(0) scale(1)" },
+      ],
+      {
+        duration: 620,
+        delay: index * 90,
+        easing: "cubic-bezier(.16,1,.3,1)",
+        fill: "backwards",
+      }
+    );
+  }
+}
+for (const link of document.querySelectorAll("#proyectos .project-button")) {
+  const glare = document.createElement("span");
+  glare.className = "project-glare";
+  glare.setAttribute("aria-hidden", "true");
+  link.append(glare);
+  const arrow = link.querySelector(".card-arrow");
+  let motion;
+  link.addEventListener("pointermove", (event) => {
+    if (!arrow || reducedMotion.matches || event.pointerType !== "mouse") return;
+    const rect = link.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width - 0.5) * 12;
+    const y = ((event.clientY - rect.top) / rect.height - 0.5) * 12;
+    motion?.cancel();
+    motion = arrow.animate([{ translate: x + "px " + y + "px" }], {
+      duration: 250,
+      fill: "forwards",
+      easing: "ease-out",
+    });
+  });
+  link.addEventListener("pointerleave", () => {
+    motion?.cancel();
+  });
+}
+
+// Crosshair local inspirado en React Bits: movimiento interpolado, sin dependencias.
+function initProjectCrosshair() {
+  const page = document.querySelector("#proyectos");
+  if (!page) return;
+  const layer = document.createElement("div");
+  layer.className = "project-crosshair";
+  layer.setAttribute("aria-hidden", "true");
+  const horizontal = document.createElement("span");
+  horizontal.className = "project-crosshair-x";
+  const vertical = document.createElement("span");
+  vertical.className = "project-crosshair-y";
+  layer.append(horizontal, vertical);
+  page.prepend(layer);
+  let x = 0;
+  let y = 0;
+  let targetX = 0;
+  let targetY = 0;
+  let frame = 0;
+  let visible = false;
+
+  function draw() {
+    horizontal.style.transform = "translateY(" + y + "px)";
+    vertical.style.transform = "translateX(" + x + "px)";
+  }
+
+  function tick() {
+    x += (targetX - x) * 0.18;
+    y += (targetY - y) * 0.18;
+    draw();
+    if (visible && Math.abs(targetX - x) + Math.abs(targetY - y) > 0.3) {
+      frame = requestAnimationFrame(tick);
+    } else {
+      frame = 0;
+    }
+  }
+
+  function hide() {
+    visible = false;
+    layer.classList.remove("is-visible");
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+  }
+
+  page.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse" || reducedMotion.matches || page.hidden) {
+      hide();
+      return;
+    }
+    const bounds = page.getBoundingClientRect();
+    targetX = Math.max(0, Math.min(bounds.width, event.clientX - bounds.left));
+    targetY = Math.max(0, Math.min(bounds.height, event.clientY - bounds.top));
+    if (!visible) {
+      x = targetX;
+      y = targetY;
+      draw();
+      visible = true;
+      layer.classList.add("is-visible");
+    }
+    if (!frame) frame = requestAnimationFrame(tick);
+  });
+  page.addEventListener("pointerleave", hide);
+  window.addEventListener("hashchange", hide);
+  reducedMotion.addEventListener("change", hide);
+}
+initProjectCrosshair();
+
+// Scroll Expand: adaptación local al carrusel de Ciberseguridad.
+function initSecurityScrollExpand() {
+  const page = document.querySelector(".security-page");
+  const stage = page?.querySelector(".security-carousel-stage");
+  if (!stage) return;
+  let frame = 0;
+
+  function render() {
+    frame = 0;
+    if (page.hidden || reducedMotion.matches) {
+      stage.classList.remove("scroll-expand-ready");
+      return;
+    }
+    stage.classList.add("scroll-expand-ready");
+    const distance = Math.max(80, Math.min(160, window.innerHeight * 0.18));
+    const available = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = Math.max(0, Math.min(1, window.scrollY / Math.max(1, Math.min(distance, available))));
+    const eased = 1 - (1 - progress) ** 2;
+    stage.style.setProperty("--security-expand-width", (84 + 16 * eased).toFixed(2) + "%");
+    stage.style.setProperty("--security-expand-scale", (0.94 + 0.06 * eased).toFixed(3));
+  }
+
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(render);
+  }
+
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule);
+  window.addEventListener("hashchange", schedule);
+  reducedMotion.addEventListener("change", schedule);
+  page.addEventListener("click", schedule);
+  render();
+}
+initSecurityScrollExpand();
+
+// Star Border global: conserva los controles originales y sus acciones.
+function applyGlobalStarBorder() {
+  const controls = document.querySelectorAll(
+    'button, .button, .nav-links a, .nav-contact, .filters a, .card-arrow, .music-toggle, .footer-icon'
+  );
+  for (const control of controls) {
+    if (control.closest(".site-header") || control.matches(".back-link")) continue;
+    if (control.classList.contains("star-border-host")) continue;
+    if (getComputedStyle(control).position === "static") control.style.position = "relative";
+    control.classList.add("star-border-host");
+    const border = document.createElement("span");
+    border.className = "star-border-track";
+    border.setAttribute("aria-hidden", "true");
+    control.append(border);
+  }
+}
+applyGlobalStarBorder();
+window.addEventListener("hashchange", applyGlobalStarBorder);
+
+
+// 3D Card Effect: perspectiva local de la tarjeta original de Tus Tareas Ya.
+function initTaskPreviewTilt() {
+  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+  const selector = '.project-button[data-project="tus-tareas-ya"] .task-illustration, #detail-visual .task-illustration';
+  let activeArea = null;
+  let frame = 0;
+  let x = 0, y = 0;
+  function clear(area) {
+    if (!area) return;
+    const card = area.querySelector(".task-preview");
+    if (!card) return;
+    card.style.transition = "transform 280ms ease-out";
+    card.style.removeProperty("transform");
+    for (const layer of card.querySelectorAll(".task-preview-caption, strong, ol")) {
+      layer.style.removeProperty("transform");
+    }
+  }
+  function reset() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    clear(activeArea);
+    activeArea = null;
+  }
+  function render() {
+    frame = 0;
+    if (!activeArea || !activeArea.isConnected) return reset();
+    const card = activeArea.querySelector(".task-preview");
+    if (!card) return;
+    card.style.transform = "perspective(900px) rotateX(" + (-y * 12) + "deg) rotateY(" + (x * 12) + "deg) rotateZ(-3deg)";
+    const depths = [16, 32, 22];
+    [...card.querySelectorAll(".task-preview-caption, strong, ol")].forEach((layer, i) => {
+      layer.style.transform = "translateZ(" + depths[i] + "px)";
+    });
+  }
+  document.addEventListener("pointermove", event => {
+    if (event.pointerType !== "mouse" || reducedMotion.matches || !finePointer.matches) return;
+    const area = event.target instanceof Element ? event.target.closest(selector) : null;
+    if (!area || !area.querySelector(".task-preview")) return reset();
+    if (activeArea !== area) {
+      reset();
+      activeArea = area;
+      const card = area.querySelector(".task-preview");
+      card.style.transformStyle = "preserve-3d";
+      card.style.transition = "transform 110ms ease-out";
+      for (const layer of card.querySelectorAll(".task-preview-caption, strong, ol")) {
+        layer.style.transition = "transform 220ms ease-out";
+      }
+    }
+    const bounds = area.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    x = Math.max(-1, Math.min(1, (event.clientX - bounds.left) / bounds.width * 2 - 1));
+    y = Math.max(-1, Math.min(1, (event.clientY - bounds.top) / bounds.height * 2 - 1));
+    if (!frame) frame = requestAnimationFrame(render);
+  }, { passive: true });
+  document.addEventListener("pointerout", event => {
+    if (activeArea && event.target instanceof Node && activeArea.contains(event.target) &&
+        (!(event.relatedTarget instanceof Node) || !activeArea.contains(event.relatedTarget))) reset();
+  });
+  document.addEventListener("pointercancel", reset);
+  window.addEventListener("hashchange", reset);
+  reducedMotion.addEventListener("change", reset);
+  finePointer.addEventListener("change", reset);
+}
+initTaskPreviewTilt();
+
+
+// Globe 3D: visual local del inicio, sin dependencias ni conexiones externas.
+function initHomeGlobe() {
+  const hero = document.querySelector('[data-page="inicio"]');
+  if (!hero || hero.querySelector(".home-globe")) return;
+  const canvas = document.createElement("canvas");
+  canvas.className = "home-globe";
+  canvas.setAttribute("aria-hidden", "true");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  hero.prepend(canvas);
+  const continents = [
+    [[-168,66],[-140,70],[-112,73],[-80,75],[-53,55],[-65,45],[-82,25],[-98,18],[-117,32],[-130,54]],
+    [[-81,12],[-62,10],[-35,-6],[-48,-27],[-67,-55],[-74,-38],[-80,-5]],
+    [[-52,60],[-72,78],[-26,83],[-18,70]],
+    [[-10,36],[-17,15],[-8,4],[12,-35],[31,-30],[44,-12],[50,12],[33,31],[18,37]],
+    [[-10,36],[-10,58],[15,72],[45,70],[70,75],[105,77],[145,70],[178,63],[160,48],[141,34],[122,19],[105,6],[91,23],[77,8],[60,26],[42,40],[27,35]],
+    [[112,-12],[140,-10],[154,-27],[146,-40],[118,-35]],
+    [[47,-13],[50,-25],[44,-26]], [[130,31],[145,45],[142,32]],
+    [[95,5],[119,7],[141,-7],[116,-10]], [[-180,-70],[-90,-73],[0,-71],[90,-73],[180,-70],[180,-89],[-180,-89]]
+  ];
+  function inside(lon,lat,poly) {
+    let hit=false;
+    for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+      const a=poly[i],b=poly[j];
+      if((a[1]>lat)!==(b[1]>lat) && lon<(b[0]-a[0])*(lat-a[1])/(b[1]-a[1])+a[0]) hit=!hit;
+    }
+    return hit;
+  }
+  const rad=Math.PI/180;
+  const dots=[];
+  for(let lat=-86;lat<=86;lat+=2.6){
+    const step=2.6/Math.max(.15,Math.cos(lat*rad));
+    for(let lon=-180;lon<180;lon+=step){
+      if(continents.some(p=>inside(lon,lat,p))) dots.push([lon*rad,lat*rad]);
+    }
+  }
+  let size=0, frame=0, angle=74*rad, last=0, visible=false;
+  function resize(){
+    const box=canvas.getBoundingClientRect();
+    if(!box.width)return;
+    size=box.width;
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=Math.round(size*dpr);canvas.height=Math.round(size*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    draw();
+  }
+  function draw(){
+    if(!size)return;
+    const mid=size/2,r=size*.43;
+    ctx.clearRect(0,0,size,size);
+    const halo=ctx.createRadialGradient(mid,mid,r*.87,mid,mid,r*1.16);
+    halo.addColorStop(0,"#74cdb300");halo.addColorStop(.55,"#75d5b42c");halo.addColorStop(1,"#75d5b400");
+    ctx.fillStyle=halo;ctx.fillRect(0,0,size,size);
+    const ocean=ctx.createRadialGradient(mid-r*.35,mid-r*.4,r*.05,mid,mid,r);
+    ocean.addColorStop(0,"#376b5f");ocean.addColorStop(.7,"#142f2a");ocean.addColorStop(1,"#091c19");
+    ctx.beginPath();ctx.arc(mid,mid,r,0,Math.PI*2);ctx.fillStyle=ocean;ctx.fill();
+    const tilt=.18;
+    function project(lon,lat){
+      const a=lon+angle,cl=Math.cos(lat),x=cl*Math.sin(a),y=Math.sin(lat),z=cl*Math.cos(a);
+      return [mid+r*x,mid-r*(y*Math.cos(tilt)-z*Math.sin(tilt)),y*Math.sin(tilt)+z*Math.cos(tilt)];
+    }
+    for(const [lon,lat] of dots){
+      const [x,y,z]=project(lon,lat);
+      if(z<=0)continue;
+      ctx.fillStyle="rgba(150,232,199,"+(.18+.72*z)+")";
+      ctx.beginPath();ctx.arc(x,y,Math.max(.55,size*.0021),0,Math.PI*2);ctx.fill();
+    }
+    ctx.strokeStyle="#9ee3ce66";ctx.lineWidth=1;ctx.beginPath();ctx.arc(mid,mid,r,0,Math.PI*2);ctx.stroke();
+    const [x,y,z]=project(-77.28*rad,1.21*rad);
+    if(z>0){
+      ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fillStyle="#b9ffe54a";ctx.fill();
+      ctx.beginPath();ctx.arc(x,y,3.2,0,Math.PI*2);ctx.fillStyle="#f0fff7";ctx.fill();
+    }
+  }
+  function tick(now){
+    frame=0;
+    if(!visible||hero.hidden||document.hidden||reducedMotion.matches){last=0;return;}
+    if(last)angle+=Math.min(now-last,50)*.00011;
+    last=now;draw();frame=requestAnimationFrame(tick);
+  }
+  function sync(){
+    if(frame)cancelAnimationFrame(frame);frame=0;last=0;
+    if(!hero.hidden){resize();if(visible&&!document.hidden&&!reducedMotion.matches)frame=requestAnimationFrame(tick);}
+  }
+  const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync();});
+  observer.observe(hero);
+  new ResizeObserver(resize).observe(canvas);
+  window.addEventListener("hashchange",sync);
+  document.addEventListener("visibilitychange",sync);
+  reducedMotion.addEventListener("change",sync);
+  resize();
+}
+initHomeGlobe();
+
+
+// Text Hover Effect: contorno degradado localizado bajo el cursor, solo en el título.
+function initHeroTextHover() {
+  const title = document.querySelector('[data-page="inicio"] #hero-title');
+  if (!title || title.querySelector(".hero-title-glow")) return;
+  const layer = document.createElement("span");
+  layer.className = "hero-title-glow";
+  layer.setAttribute("aria-hidden", "true");
+  for (const node of [...title.childNodes]) layer.append(node.cloneNode(true));
+  title.append(layer);
+  const fine = matchMedia("(hover: hover) and (pointer: fine)");
+  function reset() { title.classList.remove("hero-title-hovering"); }
+  title.addEventListener("pointermove", event => {
+    if (event.pointerType !== "mouse" || reducedMotion.matches || !fine.matches) return;
+    const bounds = title.getBoundingClientRect();
+    title.style.setProperty("--title-glow-x", (event.clientX - bounds.left) + "px");
+    title.style.setProperty("--title-glow-y", (event.clientY - bounds.top) + "px");
+    title.classList.add("hero-title-hovering");
+  }, {passive:true});
+  title.addEventListener("pointerleave", reset);
+  title.addEventListener("pointercancel", reset);
+  window.addEventListener("hashchange", reset);
+  reducedMotion.addEventListener("change", reset);
+  fine.addEventListener("change", reset);
+}
+initHeroTextHover();
