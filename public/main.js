@@ -714,3 +714,30 @@ function initHomeGlobe() {
   resize();
 }
 initHomeGlobe();
+
+
+// Text Hover Effect: contorno degradado localizado bajo el cursor, solo en el título.
+function initHeroTextHover() {
+  const title = document.querySelector('[data-page="inicio"] #hero-title');
+  if (!title || title.querySelector(".hero-title-glow")) return;
+  const layer = document.createElement("span");
+  layer.className = "hero-title-glow";
+  layer.setAttribute("aria-hidden", "true");
+  for (const node of [...title.childNodes]) layer.append(node.cloneNode(true));
+  title.append(layer);
+  const fine = matchMedia("(hover: hover) and (pointer: fine)");
+  function reset() { title.classList.remove("hero-title-hovering"); }
+  title.addEventListener("pointermove", event => {
+    if (event.pointerType !== "mouse" || reducedMotion.matches || !fine.matches) return;
+    const bounds = title.getBoundingClientRect();
+    title.style.setProperty("--title-glow-x", (event.clientX - bounds.left) + "px");
+    title.style.setProperty("--title-glow-y", (event.clientY - bounds.top) + "px");
+    title.classList.add("hero-title-hovering");
+  }, {passive:true});
+  title.addEventListener("pointerleave", reset);
+  title.addEventListener("pointercancel", reset);
+  window.addEventListener("hashchange", reset);
+  reducedMotion.addEventListener("change", reset);
+  fine.addEventListener("change", reset);
+}
+initHeroTextHover();
