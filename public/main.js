@@ -99,6 +99,7 @@ function showPage() {
       { duration: 360, easing: "cubic-bezier(.22,1,.36,1)" }
     );
   }
+  if (pageName === "proyectos") animateProjectOverview(activePage);
   const heading = activePage.querySelector("h1");
   title = heading.textContent.trim();
   document.title = title + " · Ronal Estudio";
@@ -387,3 +388,51 @@ initSecurityCarousel();
 // Año del pie de página, sin dependencias externas.
 const footerYear = document.querySelector("#footer-year");
 if (footerYear) footerYear.textContent = String(new Date().getFullYear());
+
+// Local adaptations of Animated Content, Fade Content and Magnet.
+function animateProjectOverview(page) {
+  if (reducedMotion.matches) return;
+  const heading = page.querySelector(".section-heading");
+  heading.animate([{ opacity: 0, filter: "blur(5px)" }, { opacity: 1, filter: "blur(0)" }], {
+    duration: 480,
+    easing: "ease-out",
+  });
+  const cards = [...page.querySelectorAll(".project:not([hidden])")];
+  for (const [index, card] of cards.entries()) {
+    card.animate(
+      [
+        { opacity: 0, transform: "translateY(20px) scale(.98)" },
+        { opacity: 1, transform: "translateY(0) scale(1)" },
+      ],
+      {
+        duration: 620,
+        delay: index * 90,
+        easing: "cubic-bezier(.16,1,.3,1)",
+        fill: "backwards",
+      }
+    );
+  }
+}
+for (const link of document.querySelectorAll("#proyectos .project-button")) {
+  const glare = document.createElement("span");
+  glare.className = "project-glare";
+  glare.setAttribute("aria-hidden", "true");
+  link.append(glare);
+  const arrow = link.querySelector(".card-arrow");
+  let motion;
+  link.addEventListener("pointermove", (event) => {
+    if (!arrow || reducedMotion.matches || event.pointerType !== "mouse") return;
+    const rect = link.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width - 0.5) * 12;
+    const y = ((event.clientY - rect.top) / rect.height - 0.5) * 12;
+    motion?.cancel();
+    motion = arrow.animate([{ translate: x + "px " + y + "px" }], {
+      duration: 250,
+      fill: "forwards",
+      easing: "ease-out",
+    });
+  });
+  link.addEventListener("pointerleave", () => {
+    motion?.cancel();
+  });
+}

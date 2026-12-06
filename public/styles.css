@@ -1526,3 +1526,111 @@ h1[tabindex="-1"]:focus {
     transition: none;
   }
 }
+
+/* Project spacing and React Bits-inspired motion, scoped to this page. */
+#proyectos.section {
+  padding-block: 28px 32px;
+}
+#proyectos .section-heading {
+  margin-bottom: 16px;
+}
+#proyectos .section-heading > p {
+  margin-block: 10px 0;
+}
+#proyectos .section-label {
+  margin-bottom: 5px;
+}
+#proyectos .cards {
+  gap: 12px;
+}
+#proyectos .cards > .project:not(.project-featured) {
+  flex-basis: calc((100% - 24px) / 3);
+}
+#proyectos .project-button {
+  min-height: clamp(300px, 29vw, 390px);
+}
+#proyectos .project-featured .project-button {
+  min-height: 250px;
+}
+#proyectos .card-content {
+  padding: 18px;
+}
+#proyectos .project-featured .card-content {
+  padding: clamp(18px, 3vw, 34px);
+}
+#proyectos .card-content h3 {
+  margin-block: 7px;
+}
+#proyectos .project-button {
+  --glare-x: -120%;
+}
+#proyectos .project-glare {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+}
+#proyectos .project-glare::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(115deg, transparent 40%, #e8fff52b 50%, transparent 60%);
+  transform: translateX(-85%);
+  opacity: 0;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #proyectos .project-button:hover .project-glare::before {
+    animation: project-glare-sweep 850ms ease-out both;
+  }
+  #proyectos .card-arrow {
+    position: relative;
+  }
+  #proyectos .card-arrow::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: inherit;
+    border: 1px solid transparent;
+    border-top-color: #edfff5;
+    border-right-color: #b8e0da;
+    pointer-events: none;
+    opacity: 0;
+  }
+  #proyectos .project-button:hover .card-arrow::after {
+    opacity: 1;
+    animation: project-star-orbit 1.8s linear infinite;
+  }
+}
+@keyframes project-glare-sweep {
+  0% {
+    transform: translateX(-85%);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(85%);
+    opacity: 0;
+  }
+}
+@keyframes project-star-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 900px) {
+  #proyectos .cards > .project:not(.project-featured) {
+    flex-basis: calc((100% - 12px) / 2);
+  }
+}
+@media (max-width: 650px) {
+  #proyectos.section {
+    padding-block: 18px 24px;
+  }
+  #proyectos .cards > .project:not(.project-featured) {
+    flex-basis: 100%;
+  }
+}
