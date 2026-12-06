@@ -12,4 +12,24 @@ El código del sitio está en `public/`. Las fichas de proyectos y el enlace de 
 
 ## Vercel
 
-Importa el repositorio con `main` como rama de producción y la raíz del repositorio como directorio del proyecto. La configuración en `vercel.json` sirve `public/` sin instalar dependencias, compilar ni configurar variables de entorno. El reproductor integrado usa el dominio oficial de Spotify.
+Importa el repositorio con `main` como rama de producción y la raíz del repositorio como directorio del proyecto. La configuración en `vercel.json` sirve `public/` sin instalar dependencias de producción; el paso de compilación únicamente reconstruye y verifica el PDF de CyberShield. El reproductor integrado usa el dominio oficial de Spotify.
+
+## Mantenimiento del código
+
+Los archivos HTML, CSS y JavaScript se mantienen separados. Se utiliza indentación de dos espacios y comentarios en español para identificar las responsabilidades del código. Las herramientas de desarrollo no se incluyen en los archivos que sirve Vercel.
+
+```bash
+npm ci --ignore-scripts
+npm run format
+npm run check
+```
+
+Prettier normaliza la presentación del código y ESLint comprueba errores estáticos de JavaScript. Estas revisiones no sustituyen las pruebas funcionales ni las auditorías de seguridad. El PDF de CyberShield se reconstruye mediante el script de compilación y se verifica por SHA-256.
+
+## Docker (desarrollo local)
+
+```bash
+docker compose up -d --build --wait
+```
+
+Abrir <http://127.0.0.1:8080>. Para detenerlo: `docker compose down`. Consulta [contenerización y seguridad](docs/docker-seguridad.md) para conocer los controles y las pruebas. Vercel conserva su despliegue independiente.

@@ -1,0 +1,28 @@
+name: Calidad del código
+on:
+  push:
+    branches: [feat/ciberseguridad-dos-proyectos, main]
+    paths: ['public/index.html', 'public/styles.css', 'public/main.js', 'scripts/**', 'report-source/**', 'vercel.json', 'package.json', 'package-lock.json', '.prettierrc.json', 'eslint.config.mjs', '.github/workflows/calidad.yml']
+  pull_request:
+    paths: ['public/index.html', 'public/styles.css', 'public/main.js', 'scripts/**', 'report-source/**', 'vercel.json', 'package.json', 'package-lock.json', '.prettierrc.json', 'eslint.config.mjs', '.github/workflows/calidad.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Instalar herramientas de desarrollo
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Validar código formateado
+        run: |
+          npm run check
+          node scripts/assemble-cybershield-report.cjs
