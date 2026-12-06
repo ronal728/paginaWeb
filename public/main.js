@@ -502,3 +502,35 @@ function initProjectCrosshair() {
   reducedMotion.addEventListener("change", hide);
 }
 initProjectCrosshair();
+
+// Scroll Expand, adaptación local del efecto de React Bits a la portada existente.
+function initHeroScrollExpand() {
+  const hero = document.querySelector('[data-page="inicio"]');
+  if (!hero) return;
+  let frame = 0;
+
+  function render() {
+    frame = 0;
+    if (hero.hidden || reducedMotion.matches) {
+      hero.classList.remove("scroll-expand-ready");
+      return;
+    }
+    hero.classList.add("scroll-expand-ready");
+    const distance = Math.max(90, Math.min(180, window.innerHeight * 0.2));
+    const progress = Math.max(0, Math.min(1, window.scrollY / distance));
+    const eased = 1 - (1 - progress) ** 2;
+    hero.style.setProperty("--hero-expand-inset", (5 * (1 - eased)).toFixed(3) + "%");
+    hero.style.setProperty("--hero-expand-radius", (24 * (1 - eased)).toFixed(2) + "px");
+  }
+
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(render);
+  }
+
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule);
+  window.addEventListener("hashchange", schedule);
+  reducedMotion.addEventListener("change", schedule);
+  render();
+}
+initHeroScrollExpand();

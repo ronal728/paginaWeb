@@ -1675,3 +1675,18 @@ h1[tabindex="-1"]:focus {
     display: none;
   }
 }
+
+/* Scroll Expand: la fotografía original se abre hasta los bordes al desplazarse. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero.scroll-expand-ready {
+    clip-path: inset(0 var(--hero-expand-inset, 5%) round var(--hero-expand-radius, 24px));
+  }
+  .hero.scroll-expand-ready .hero-layout {
+    min-height: max(555px, calc(100svh + 120px));
+  }
+}
+@media (max-width: 650px) and (prefers-reduced-motion: no-preference) {
+  .hero.scroll-expand-ready .hero-layout {
+    min-height: max(540px, calc(100svh + 90px));
+  }
+}
