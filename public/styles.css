@@ -2235,3 +2235,41 @@ main {
   50% { -webkit-mask-position: 100% 100%; mask-position: 100% 100%; }
   75% { -webkit-mask-position: 0% 100%; mask-position: 0% 100%; }
 }
+
+
+/* Tus Tareas Ya: en móviles la flecha queda centrada debajo de la tarjeta 3D. */
+@media (max-width: 650px) {
+  #proyectos .project-button[data-project="tus-tareas-ya"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(5, auto);
+    justify-items: center;
+    align-items: center;
+    padding-block: 20px 18px;
+    gap: 0;
+  }
+  #proyectos .project-button[data-project="tus-tareas-ya"] .card-content {
+    display: contents;
+  }
+  #proyectos .project-button[data-project="tus-tareas-ya"] .card-content > :is(.eyebrow, h3, p) {
+    grid-column: 1;
+    text-align: center;
+    max-width: calc(100% - 36px);
+  }
+  #proyectos .project-button[data-project="tus-tareas-ya"] .eyebrow { grid-row: 1; }
+  #proyectos .project-button[data-project="tus-tareas-ya"] h3 { grid-row: 2; }
+  #proyectos .project-button[data-project="tus-tareas-ya"] .card-content > p {
+    grid-row: 3;
+    margin-bottom: 12px;
+  }
+  #proyectos .project-button[data-project="tus-tareas-ya"] .task-illustration {
+    grid-column: 1;
+    grid-row: 4;
+    width: 100%;
+    padding-block: 10px 14px;
+  }
+  #proyectos .project-button[data-project="tus-tareas-ya"] .card-arrow {
+    grid-column: 1;
+    grid-row: 5;
+    margin: 4px auto 0;
+  }
+}
