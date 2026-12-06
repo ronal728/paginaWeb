@@ -1923,3 +1923,32 @@ main {
 @media (max-width: 650px) {
   [data-page="inicio"].hero::after { --globe-size: min(100vw, 460px); --globe-center-x: calc(122% - var(--globe-size) * .5); opacity: .30; animation: none; }
 }
+
+
+/* Text Hover Effect: contorno degradado, sin modificar la tipografía original. */
+[data-page="inicio"] #hero-title { position: relative; }
+[data-page="inicio"] #hero-title .hero-title-glow {
+  position: absolute;
+  inset: 0;
+  display: block;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  color: transparent;
+  -webkit-text-stroke: 2px #8de9cf;
+  pointer-events: none;
+  opacity: 0;
+  mask-image: radial-gradient(circle 125px at var(--title-glow-x, 50%) var(--title-glow-y, 50%), #000 0%, #000 24%, transparent 100%);
+  transition: opacity .25s ease;
+  filter: drop-shadow(0 0 5px #4bd6b8);
+}
+[data-page="inicio"] #hero-title .hero-title-glow em {
+  color: transparent;
+  -webkit-text-stroke: 2px #baffec;
+}
+[data-page="inicio"] #hero-title.hero-title-hovering .hero-title-glow {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  [data-page="inicio"] #hero-title .hero-title-glow { display: none; }
+}
