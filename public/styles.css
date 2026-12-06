@@ -1952,3 +1952,22 @@ main {
 @media (prefers-reduced-motion: reduce), (hover: none) {
   [data-page="inicio"] #hero-title .hero-title-glow { display: none; }
 }
+
+
+/* Tus Tareas Ya: misma tarjeta compacta y flotante en la vista individual. */
+#detail-visual .task-illustration {
+  align-items: center;
+  justify-items: center;
+  background:
+    radial-gradient(ellipse at center, #89c8ae57 0%, transparent 70%),
+    linear-gradient(110deg, #31574b, #648d80);
+}
+#detail-visual .task-illustration .task-preview {
+  align-self: center;
+  height: auto;
+  min-height: 0;
+  box-shadow: 0 15px 36px #07100ca8, 0 0 30px #76bfa140;
+}
+.task-preview-caption {
+  display: inline-block;
+}
