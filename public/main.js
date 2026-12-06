@@ -90,7 +90,14 @@ function showPage() {
         visual.height = 680;
         delete visual.dataset.detailSrc;
       }
-      document.querySelector("#detail-visual").replaceChildren(visual);
+      const detailVisual = document.querySelector("#detail-visual");
+      detailVisual.replaceChildren(visual);
+      if (slug === "gestion-digital") {
+        const border = document.createElement("span");
+        border.className = "star-border-track municipal-image-border";
+        border.setAttribute("aria-hidden", "true");
+        detailVisual.append(border);
+      }
     }
   }
   if (!pages.some((page) => page.dataset.page === pageName)) pageName = "no-encontrada";
