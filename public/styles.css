@@ -1712,3 +1712,27 @@ h1[tabindex="-1"]:focus {
     animation: none;
   }
 }
+
+/* Destello de contraste en los botones de descarga de los tres informes. */
+.security-download .report-download-link {
+  position: relative;
+}
+.security-download .report-download-link > .star-border-track {
+  padding: 3px;
+  inset: 1px;
+}
+.security-download .report-download-link > .star-border-track::before {
+  background: conic-gradient(
+    transparent 0deg 270deg,
+    #136d5966 300deg,
+    #16836c 325deg,
+    #ffffff 345deg,
+    transparent 360deg
+  );
+  animation-duration: 2.8s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .security-download .report-download-link > .star-border-track::before {
+    animation: none;
+  }
+}
