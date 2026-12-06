@@ -2152,3 +2152,22 @@ main {
     height: auto;
   }
 }
+
+
+/* Destello que recorre todo el contorno de la infografía municipal. */
+.detail-layout:has(#detail-body[data-project="gestion-digital"]) #detail-visual {
+  position: relative;
+  isolation: isolate;
+}
+#detail-visual > .municipal-image-border {
+  inset: 0;
+  padding: 3px;
+  border-radius: inherit;
+}
+#detail-visual > .municipal-image-border::before {
+  background: conic-gradient(transparent 0deg 255deg, #167c6044 280deg, #62f4ca 315deg, #ffffff 345deg, transparent 360deg);
+  animation: star-border-travel 3.2s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  #detail-visual > .municipal-image-border::before { animation: none; }
+}
