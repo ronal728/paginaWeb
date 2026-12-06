@@ -619,3 +619,98 @@ function initTaskPreviewTilt() {
   finePointer.addEventListener("change", reset);
 }
 initTaskPreviewTilt();
+
+
+// Globe 3D: visual local del inicio, sin dependencias ni conexiones externas.
+function initHomeGlobe() {
+  const hero = document.querySelector('[data-page="inicio"]');
+  if (!hero || hero.querySelector(".home-globe")) return;
+  const canvas = document.createElement("canvas");
+  canvas.className = "home-globe";
+  canvas.setAttribute("aria-hidden", "true");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  hero.prepend(canvas);
+  const continents = [
+    [[-168,66],[-140,70],[-112,73],[-80,75],[-53,55],[-65,45],[-82,25],[-98,18],[-117,32],[-130,54]],
+    [[-81,12],[-62,10],[-35,-6],[-48,-27],[-67,-55],[-74,-38],[-80,-5]],
+    [[-52,60],[-72,78],[-26,83],[-18,70]],
+    [[-10,36],[-17,15],[-8,4],[12,-35],[31,-30],[44,-12],[50,12],[33,31],[18,37]],
+    [[-10,36],[-10,58],[15,72],[45,70],[70,75],[105,77],[145,70],[178,63],[160,48],[141,34],[122,19],[105,6],[91,23],[77,8],[60,26],[42,40],[27,35]],
+    [[112,-12],[140,-10],[154,-27],[146,-40],[118,-35]],
+    [[47,-13],[50,-25],[44,-26]], [[130,31],[145,45],[142,32]],
+    [[95,5],[119,7],[141,-7],[116,-10]], [[-180,-70],[-90,-73],[0,-71],[90,-73],[180,-70],[180,-89],[-180,-89]]
+  ];
+  function inside(lon,lat,poly) {
+    let hit=false;
+    for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+      const a=poly[i],b=poly[j];
+      if((a[1]>lat)!==(b[1]>lat) && lon<(b[0]-a[0])*(lat-a[1])/(b[1]-a[1])+a[0]) hit=!hit;
+    }
+    return hit;
+  }
+  const rad=Math.PI/180;
+  const dots=[];
+  for(let lat=-86;lat<=86;lat+=2.6){
+    const step=2.6/Math.max(.15,Math.cos(lat*rad));
+    for(let lon=-180;lon<180;lon+=step){
+      if(continents.some(p=>inside(lon,lat,p))) dots.push([lon*rad,lat*rad]);
+    }
+  }
+  let size=0, frame=0, angle=74*rad, last=0, visible=false;
+  function resize(){
+    const box=canvas.getBoundingClientRect();
+    if(!box.width)return;
+    size=box.width;
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=Math.round(size*dpr);canvas.height=Math.round(size*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    draw();
+  }
+  function draw(){
+    if(!size)return;
+    const mid=size/2,r=size*.43;
+    ctx.clearRect(0,0,size,size);
+    const halo=ctx.createRadialGradient(mid,mid,r*.87,mid,mid,r*1.16);
+    halo.addColorStop(0,"#74cdb300");halo.addColorStop(.55,"#75d5b42c");halo.addColorStop(1,"#75d5b400");
+    ctx.fillStyle=halo;ctx.fillRect(0,0,size,size);
+    const ocean=ctx.createRadialGradient(mid-r*.35,mid-r*.4,r*.05,mid,mid,r);
+    ocean.addColorStop(0,"#376b5f");ocean.addColorStop(.7,"#142f2a");ocean.addColorStop(1,"#091c19");
+    ctx.beginPath();ctx.arc(mid,mid,r,0,Math.PI*2);ctx.fillStyle=ocean;ctx.fill();
+    const tilt=.18;
+    function project(lon,lat){
+      const a=lon+angle,cl=Math.cos(lat),x=cl*Math.sin(a),y=Math.sin(lat),z=cl*Math.cos(a);
+      return [mid+r*x,mid-r*(y*Math.cos(tilt)-z*Math.sin(tilt)),y*Math.sin(tilt)+z*Math.cos(tilt)];
+    }
+    for(const [lon,lat] of dots){
+      const [x,y,z]=project(lon,lat);
+      if(z<=0)continue;
+      ctx.fillStyle="rgba(150,232,199,"+(.18+.72*z)+")";
+      ctx.beginPath();ctx.arc(x,y,Math.max(.55,size*.0021),0,Math.PI*2);ctx.fill();
+    }
+    ctx.strokeStyle="#9ee3ce66";ctx.lineWidth=1;ctx.beginPath();ctx.arc(mid,mid,r,0,Math.PI*2);ctx.stroke();
+    const [x,y,z]=project(-77.28*rad,1.21*rad);
+    if(z>0){
+      ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fillStyle="#b9ffe54a";ctx.fill();
+      ctx.beginPath();ctx.arc(x,y,3.2,0,Math.PI*2);ctx.fillStyle="#f0fff7";ctx.fill();
+    }
+  }
+  function tick(now){
+    frame=0;
+    if(!visible||hero.hidden||document.hidden||reducedMotion.matches){last=0;return;}
+    if(last)angle+=Math.min(now-last,50)*.00011;
+    last=now;draw();frame=requestAnimationFrame(tick);
+  }
+  function sync(){
+    if(frame)cancelAnimationFrame(frame);frame=0;last=0;
+    if(!hero.hidden){resize();if(visible&&!document.hidden&&!reducedMotion.matches)frame=requestAnimationFrame(tick);}
+  }
+  const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync();});
+  observer.observe(hero);
+  new ResizeObserver(resize).observe(canvas);
+  window.addEventListener("hashchange",sync);
+  document.addEventListener("visibilitychange",sync);
+  reducedMotion.addEventListener("change",sync);
+  resize();
+}
+initHomeGlobe();
