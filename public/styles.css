@@ -2114,3 +2114,19 @@ main {
   #detail-body[data-project="gestion-digital"] dt { margin-top: 10px; }
   .detail-layout:has(#detail-body[data-project="gestion-digital"]) #detail-visual { height: 220px; }
 }
+
+
+/* Gestión Digital: título protagonista centrado y lectura natural en dos columnas. */
+[data-page="detalle"]:has(#detail-body[data-project="gestion-digital"]) #detail-title {
+  font-size: clamp(2.5rem, 5.8vw, 5rem);
+  text-align: center;
+  margin-inline: auto;
+}
+#detail-body[data-project="gestion-digital"] > p,
+#detail-body[data-project="gestion-digital"] dt,
+#detail-body[data-project="gestion-digital"] dd {
+  text-align: start;
+  text-align-last: auto;
+  hyphens: none;
+}
+#detail-body[data-project="gestion-digital"] dd { padding-inline: 0; }
