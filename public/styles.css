@@ -1584,24 +1584,6 @@ h1[tabindex="-1"]:focus {
   #proyectos .project-button:hover .project-glare::before {
     animation: project-glare-sweep 850ms ease-out both;
   }
-  #proyectos .card-arrow {
-    position: relative;
-  }
-  #proyectos .card-arrow::after {
-    content: "";
-    position: absolute;
-    inset: -3px;
-    border-radius: inherit;
-    border: 1px solid transparent;
-    border-top-color: #edfff5;
-    border-right-color: #b8e0da;
-    pointer-events: none;
-    opacity: 0;
-  }
-  #proyectos .project-button:hover .card-arrow::after {
-    opacity: 1;
-    animation: project-star-orbit 1.8s linear infinite;
-  }
 }
 @keyframes project-glare-sweep {
   0% {
@@ -1691,5 +1673,42 @@ h1[tabindex="-1"]:focus {
 @media (max-width: 650px) and (prefers-reduced-motion: no-preference) {
   .security-carousel-stage.scroll-expand-ready {
     width: var(--security-expand-width, 84%);
+  }
+}
+
+/* Star Border: luz que recorre el contorno de los controles, sin alterar su tamaño. */
+.star-border-host {
+  isolation: isolate;
+}
+.star-border-track {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 4;
+  padding: 1.5px;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+.star-border-track::before {
+  content: "";
+  position: absolute;
+  inset: -150%;
+  background: conic-gradient(transparent 0deg 305deg, #a7e4cd55 326deg, #effff8 348deg, transparent 360deg);
+  animation: star-border-travel 4s linear infinite;
+}
+.star-border-host[disabled] > .star-border-track,
+.star-border-host[aria-disabled="true"] > .star-border-track {
+  display: none;
+}
+@keyframes star-border-travel {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .star-border-track::before {
+    animation: none;
   }
 }

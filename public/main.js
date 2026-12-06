@@ -537,3 +537,21 @@ function initSecurityScrollExpand() {
   render();
 }
 initSecurityScrollExpand();
+
+// Star Border global: conserva los controles originales y sus acciones.
+function applyGlobalStarBorder() {
+  const controls = document.querySelectorAll(
+    'button, .button, .nav-links a, .nav-contact, .filters a, .card-arrow, .music-toggle, .footer-icon'
+  );
+  for (const control of controls) {
+    if (control.classList.contains("star-border-host")) continue;
+    if (getComputedStyle(control).position === "static") control.style.position = "relative";
+    control.classList.add("star-border-host");
+    const border = document.createElement("span");
+    border.className = "star-border-track";
+    border.setAttribute("aria-hidden", "true");
+    control.append(border);
+  }
+}
+applyGlobalStarBorder();
+window.addEventListener("hashchange", applyGlobalStarBorder);
