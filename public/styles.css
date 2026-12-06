@@ -1856,3 +1856,46 @@ main {
 #detail-body[data-project="gestion-digital"] dt {
   text-align: left;
 }
+
+/* Stipple Gradient: interpretación CSS local, exclusiva de Gestión digital. */
+[data-page="detalle"]:has(#detail-body[data-project="gestion-digital"]) {
+  position: relative;
+  isolation: isolate;
+}
+[data-page="detalle"]:has(#detail-body[data-project="gestion-digital"])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 18% 20%, #3d826844, transparent 58%),
+    radial-gradient(ellipse at 78% 65%, #246d6655, transparent 60%),
+    radial-gradient(ellipse at 85% 8%, #85bda32b, transparent 48%);
+  background-size: 150% 150%;
+  animation: municipal-stipple-flow 18s ease-in-out infinite alternate;
+}
+[data-page="detalle"]:has(#detail-body[data-project="gestion-digital"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(circle, #b5ead080 0.55px, transparent 0.85px);
+  background-size: 3px 3px;
+  mask-image: linear-gradient(135deg, #000 0%, transparent 48%, #0009 100%);
+  opacity: 0.22;
+}
+@keyframes municipal-stipple-flow {
+  from {
+    background-position: 0% 15%;
+  }
+  to {
+    background-position: 95% 85%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-page="detalle"]:has(#detail-body[data-project="gestion-digital"])::before {
+    animation: none;
+  }
+}
