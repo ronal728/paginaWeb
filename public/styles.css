@@ -1417,7 +1417,7 @@ h1[tabindex="-1"]:focus {
 .security-carousel-stage {
   position: relative;
   perspective: 1100px;
-  height: clamp(260px, 39vh, 390px);
+  height: clamp(280px, 44vh, 430px);
   max-width: 800px;
   margin: 0 auto;
   touch-action: pan-y;
@@ -1666,7 +1666,7 @@ h1[tabindex="-1"]:focus {
   .security-carousel-stage.scroll-expand-ready {
     max-width: 100%;
     width: var(--security-expand-width, 84%);
-    height: clamp(260px, 39vh, 390px);
+    height: clamp(280px, 44vh, 430px);
     transition: width 160ms ease-out;
   }
   .security-carousel-stage.scroll-expand-ready .security-carousel-card[data-position="center"] {
@@ -1742,7 +1742,7 @@ h1[tabindex="-1"]:focus {
 
 /* Encuadre completo de las ilustraciones verticales, sin recorte ni deformación. */
 .security-carousel-card {
-  width: min(42%, 300px);
+  width: min(46%, 355px);
 }
 .security-carousel-card span:not(.star-border-track) {
   flex-shrink: 0;
@@ -1753,6 +1753,11 @@ h1[tabindex="-1"]:focus {
   }
   .security-carousel-stage,
   .security-carousel-stage.scroll-expand-ready {
-    height: clamp(190px, 65vw, 300px);
+    height: clamp(205px, 72vw, 330px);
   }
+}
+
+/* Acompaña la imagen completa con un fondo integrado en los márgenes restantes. */
+.security-carousel-card img {
+  background: radial-gradient(ellipse at center, #20443a, #102923 80%);
 }
