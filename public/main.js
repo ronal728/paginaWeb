@@ -436,3 +436,69 @@ for (const link of document.querySelectorAll("#proyectos .project-button")) {
     motion?.cancel();
   });
 }
+
+// Crosshair local inspirado en React Bits: movimiento interpolado, sin dependencias.
+function initProjectCrosshair() {
+  const page = document.querySelector("#proyectos");
+  if (!page) return;
+  const layer = document.createElement("div");
+  layer.className = "project-crosshair";
+  layer.setAttribute("aria-hidden", "true");
+  const horizontal = document.createElement("span");
+  horizontal.className = "project-crosshair-x";
+  const vertical = document.createElement("span");
+  vertical.className = "project-crosshair-y";
+  layer.append(horizontal, vertical);
+  page.prepend(layer);
+  let x = 0;
+  let y = 0;
+  let targetX = 0;
+  let targetY = 0;
+  let frame = 0;
+  let visible = false;
+
+  function draw() {
+    horizontal.style.transform = "translateY(" + y + "px)";
+    vertical.style.transform = "translateX(" + x + "px)";
+  }
+
+  function tick() {
+    x += (targetX - x) * 0.18;
+    y += (targetY - y) * 0.18;
+    draw();
+    if (visible && Math.abs(targetX - x) + Math.abs(targetY - y) > 0.3) {
+      frame = requestAnimationFrame(tick);
+    } else {
+      frame = 0;
+    }
+  }
+
+  function hide() {
+    visible = false;
+    layer.classList.remove("is-visible");
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+  }
+
+  page.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse" || reducedMotion.matches || page.hidden) {
+      hide();
+      return;
+    }
+    const bounds = page.getBoundingClientRect();
+    targetX = Math.max(0, Math.min(bounds.width, event.clientX - bounds.left));
+    targetY = Math.max(0, Math.min(bounds.height, event.clientY - bounds.top));
+    if (!visible) {
+      x = targetX;
+      y = targetY;
+      draw();
+      visible = true;
+      layer.classList.add("is-visible");
+    }
+    if (!frame) frame = requestAnimationFrame(tick);
+  });
+  page.addEventListener("pointerleave", hide);
+  window.addEventListener("hashchange", hide);
+  reducedMotion.addEventListener("change", hide);
+}
+initProjectCrosshair();
