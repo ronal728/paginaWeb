@@ -1893,10 +1893,10 @@ main {
 [data-page="inicio"].hero::after { background: none; }
 
 
-/* Dotted Glow Background: adaptación CSS local, mitad izquierda del inicio. */
+/* Dotted Glow Background: adaptación CSS local, todo el fondo del inicio. */
 [data-page="inicio"].hero::after {
-  width: 50%;
-  right: auto;
+  width: 100%;
+  right: 0;
   pointer-events: none;
   background-image:
     radial-gradient(circle, #b1f5dfb0 0.8px, #77dcb744 1.7px, transparent 3.5px),
@@ -1904,7 +1904,7 @@ main {
     radial-gradient(ellipse at 18% 45%, #377d642b, transparent 72%);
   background-size: 24px 24px, 24px 24px, 100% 100%;
   background-position: 0 0, 12px 12px, center;
-  mask-image: linear-gradient(to right, #000 0%, #000 65%, transparent 100%);
+  mask-image: none;
   opacity: .62;
   animation: home-dotted-glow 4s ease-in-out infinite alternate;
 }
