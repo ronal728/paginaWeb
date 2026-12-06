@@ -84,6 +84,12 @@ function showPage() {
       detailBody.dataset.project = slug;
       detailBody.replaceChildren(project.querySelector("template").content.cloneNode(true));
       const visual = project.querySelector("img, .task-illustration").cloneNode(true);
+      if (visual instanceof HTMLImageElement && visual.dataset.detailSrc) {
+        visual.src = visual.dataset.detailSrc;
+        visual.width = 510;
+        visual.height = 680;
+        delete visual.dataset.detailSrc;
+      }
       document.querySelector("#detail-visual").replaceChildren(visual);
     }
   }
