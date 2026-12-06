@@ -2203,3 +2203,35 @@ main {
   73% { opacity: 1; }
   88%, 100% { transform: translateX(85%); opacity: 0; }
 }
+
+
+/* Text Hover Effect: destello automático y seguimiento táctil en móviles. */
+@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  [data-page="inicio"] #hero-title .hero-title-glow {
+    display: block;
+    opacity: .85;
+    -webkit-mask-image: radial-gradient(circle, #000 0%, #000 24%, transparent 70%);
+    mask-image: radial-gradient(circle, #000 0%, #000 24%, transparent 70%);
+    -webkit-mask-size: 175px 175px;
+    mask-size: 175px 175px;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    animation: hero-title-touch-sweep 6s ease-in-out infinite;
+  }
+  [data-page="inicio"] #hero-title.hero-title-hovering .hero-title-glow {
+    animation: none;
+    opacity: 1;
+    -webkit-mask-image: radial-gradient(circle 125px at var(--title-glow-x, 50%) var(--title-glow-y, 50%), #000 0%, #000 24%, transparent 100%);
+    mask-image: radial-gradient(circle 125px at var(--title-glow-x, 50%) var(--title-glow-y, 50%), #000 0%, #000 24%, transparent 100%);
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
+}
+@keyframes hero-title-touch-sweep {
+  0%, 100% { -webkit-mask-position: 0% 0%; mask-position: 0% 0%; }
+  25% { -webkit-mask-position: 100% 0%; mask-position: 100% 0%; }
+  50% { -webkit-mask-position: 100% 100%; mask-position: 100% 100%; }
+  75% { -webkit-mask-position: 0% 100%; mask-position: 0% 100%; }
+}

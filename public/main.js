@@ -755,13 +755,23 @@ function initHeroTextHover() {
   title.append(layer);
   const fine = matchMedia("(hover: hover) and (pointer: fine)");
   function reset() { title.classList.remove("hero-title-hovering"); }
-  title.addEventListener("pointermove", event => {
-    if (event.pointerType !== "mouse" || reducedMotion.matches || !fine.matches) return;
+  function track(event) {
+    if (reducedMotion.matches) return;
+    const touch = event.pointerType === "touch" || event.pointerType === "pen";
+    if (!touch && (event.pointerType !== "mouse" || !fine.matches)) return;
+    if (touch && event.type === "pointermove" && !title.classList.contains("hero-title-hovering")) return;
     const bounds = title.getBoundingClientRect();
     title.style.setProperty("--title-glow-x", (event.clientX - bounds.left) + "px");
     title.style.setProperty("--title-glow-y", (event.clientY - bounds.top) + "px");
     title.classList.add("hero-title-hovering");
-  }, {passive:true});
+  }
+  title.addEventListener("pointermove", track, { passive: true });
+  title.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "mouse") track(event);
+  }, { passive: true });
+  title.addEventListener("pointerup", event => {
+    if (event.pointerType !== "mouse") reset();
+  }, { passive: true });
   title.addEventListener("pointerleave", reset);
   title.addEventListener("pointercancel", reset);
   window.addEventListener("hashchange", reset);
