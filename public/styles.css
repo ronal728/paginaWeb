@@ -1856,3 +1856,33 @@ main {
 #detail-body[data-project="gestion-digital"] dt {
   text-align: left;
 }
+
+
+/* Globo 3D decorativo: solo inicio, sin alterar textos ni navegación. */
+[data-page="inicio"].hero {
+  overflow: hidden;
+}
+[data-page="inicio"] .home-globe {
+  position: absolute;
+  width: min(49vw, 660px);
+  height: auto;
+  aspect-ratio: 1;
+  top: 50%;
+  right: -3%;
+  transform: translateY(-50%);
+  z-index: -1;
+  opacity: .78;
+  pointer-events: none;
+}
+[data-page="inicio"] .hero-copy {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 650px) {
+  [data-page="inicio"] .home-globe {
+    width: min(100vw, 460px);
+    top: 48%;
+    right: -22%;
+    opacity: .34;
+  }
+}
