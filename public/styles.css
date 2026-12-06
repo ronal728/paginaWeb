@@ -1871,7 +1871,7 @@ main {
   right: -3%;
   transform: translateY(-50%);
   z-index: -1;
-  opacity: .78;
+  opacity: 1;
   pointer-events: none;
 }
 [data-page="inicio"] .hero-copy {
@@ -1883,7 +1883,7 @@ main {
     width: min(100vw, 460px);
     top: 48%;
     right: -22%;
-    opacity: .34;
+    opacity: 1;
   }
 }
 
@@ -1895,6 +1895,7 @@ main {
 
 /* Dotted Glow Background: adaptación CSS local, todo el fondo del inicio. */
 [data-page="inicio"].hero::after {
+  z-index: -2;
   width: 100%;
   right: 0;
   pointer-events: none;
