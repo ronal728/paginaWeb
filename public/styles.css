@@ -2131,11 +2131,14 @@ main {
 }
 #detail-body[data-project="gestion-digital"] dd { padding-inline: 0; }
 
-/* Gestión Digital: infografía completa de mayor tamaño, sin recortes. */
+/* Gestión Digital: infografía compacta con halo luminoso, sin recortes. */
 .detail-layout:has(#detail-body[data-project="gestion-digital"]) #detail-visual {
-  width: min(100%, 420px);
+  width: min(100%, 365px);
   height: auto;
   aspect-ratio: auto;
+  border: 1px solid #a5e9d2b0;
+  border-radius: 18px;
+  box-shadow: 0 0 12px #91e9d76b, 0 0 30px #75d5b447, 0 0 48px #75d5b421;
 }
 .detail-layout:has(#detail-body[data-project="gestion-digital"]) #detail-visual img {
   width: 100%;
@@ -2145,7 +2148,7 @@ main {
 }
 @media (max-width: 760px) {
   .detail-layout:has(#detail-body[data-project="gestion-digital"]) #detail-visual {
-    width: min(100%, 340px);
+    width: min(100%, 320px);
     height: auto;
   }
 }
