@@ -1893,7 +1893,7 @@ main {
 [data-page="inicio"].hero::after { background: none; }
 
 
-/* Dotted Glow Background: adaptación CSS local, todo el fondo del inicio. */
+/* Dotted Glow Background: adaptación CSS local, fondo a la izquierda, recortado siguiendo el contorno del globo. */
 [data-page="inicio"].hero::after {
   z-index: -2;
   width: 100%;
@@ -1905,7 +1905,11 @@ main {
     radial-gradient(ellipse at 18% 45%, #377d642b, transparent 72%);
   background-size: 24px 24px, 24px 24px, 100% 100%;
   background-position: 0 0, 12px 12px, center;
-  mask-image: none;
+  /* El borde sigue la circunferencia izquierda de la esfera (radio 43% del canvas). */
+  --globe-size: min(49vw, 660px);
+  --globe-radius: calc(var(--globe-size) * .43);
+  --globe-center-x: calc(103% - var(--globe-size) * .5);
+  clip-path: polygon(0 0, var(--globe-center-x) 0, var(--globe-center-x) calc(50% - var(--globe-radius)), calc(var(--globe-center-x) - var(--globe-radius) * .5) calc(50% - var(--globe-radius) * .866), calc(var(--globe-center-x) - var(--globe-radius) * .7071) calc(50% - var(--globe-radius) * .7071), calc(var(--globe-center-x) - var(--globe-radius) * .866) calc(50% - var(--globe-radius) * .5), calc(var(--globe-center-x) - var(--globe-radius) * .966) calc(50% - var(--globe-radius) * .259), calc(var(--globe-center-x) - var(--globe-radius)) 50%, calc(var(--globe-center-x) - var(--globe-radius) * .966) calc(50% + var(--globe-radius) * .259), calc(var(--globe-center-x) - var(--globe-radius) * .866) calc(50% + var(--globe-radius) * .5), calc(var(--globe-center-x) - var(--globe-radius) * .7071) calc(50% + var(--globe-radius) * .7071), calc(var(--globe-center-x) - var(--globe-radius) * .5) calc(50% + var(--globe-radius) * .866), var(--globe-center-x) calc(50% + var(--globe-radius)), var(--globe-center-x) 100%, 0 100%);
   opacity: .62;
   animation: home-dotted-glow 4s ease-in-out infinite alternate;
 }
@@ -1917,5 +1921,5 @@ main {
   [data-page="inicio"].hero::after { animation: none; }
 }
 @media (max-width: 650px) {
-  [data-page="inicio"].hero::after { opacity: .4; animation: none; }
+  [data-page="inicio"].hero::after { --globe-size: min(100vw, 460px); --globe-center-x: calc(122% - var(--globe-size) * .5); opacity: .4; animation: none; }
 }
