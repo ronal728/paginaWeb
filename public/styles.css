@@ -1886,3 +1886,8 @@ main {
     opacity: .34;
   }
 }
+
+/* Inicio: fondo oscuro limpio, sin fotografía; conserva el globo 3D. */
+[data-page="inicio"].hero { background: #0c0c0c; }
+[data-page="inicio"] .hero-photo { display: none; }
+[data-page="inicio"].hero::after { background: none; }
