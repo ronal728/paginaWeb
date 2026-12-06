@@ -1815,3 +1815,32 @@ main {
     padding-block: 16px 20px;
   }
 }
+
+.experience-certificate {
+  margin-top: 24px;
+  text-align: center;
+}
+.experience-certificate h2 {
+  font-size: 1.1rem;
+  margin-bottom: 12px;
+}
+.experience-certificate .experience-download {
+  width: min(100%, 430px);
+  min-height: 58px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: clamp(0.7rem, 2.5vw, 0.9rem);
+  white-space: nowrap;
+}
+.experience-download svg {
+  flex-shrink: 0;
+}
+.experience-download > .star-border-track {
+  padding: 3px;
+}
+.experience-download > .star-border-track::before {
+  background: conic-gradient(transparent 0deg 270deg, #136d5966 300deg, #16836c 325deg, #fff 345deg, transparent 360deg);
+  animation-duration: 2.8s;
+}
