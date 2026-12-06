@@ -1328,3 +1328,12 @@ h1[tabindex="-1"]:focus {
 .security-download .contact-icon {
   flex-shrink: 0;
 }
+
+@media (min-width: 651px) {
+  .security-project-featured {
+    grid-column: 1 / -1;
+    width: calc((100% - clamp(24px, 5vw, 70px)) / 2);
+    justify-self: center;
+    margin-top: 32px;
+  }
+}

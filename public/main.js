@@ -117,6 +117,10 @@ function showPage() {
 
 // Lista cerrada de informes autorizados para descarga.
 const reportFiles = Object.freeze({
+  "Ronal_Figueroa_Taller_DVWA.pdf": new URL(
+    "./assets/Ronal_Figueroa_Taller_DVWA.pdf",
+    location.href
+  ).href,
   "Informe-LUKS-Ronal-Figueroa.pdf":
     "https://raw.githubusercontent.com/ronal728/paginaWeb/main/public/assets/Informe-LUKS-Ronal-Figueroa.pdf",
   "CyberShield_Web_Informe_Times_New_Roman_12.pdf": new URL(
