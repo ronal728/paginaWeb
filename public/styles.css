@@ -1761,3 +1761,57 @@ h1[tabindex="-1"]:focus {
 .security-carousel-card img {
   background: radial-gradient(ellipse at center, #20443a, #102923 80%);
 }
+
+/* Espaciado compacto: elimina altura vacía sin cambiar contenido ni imágenes. */
+main {
+  min-height: 0;
+}
+.profile,
+.contact {
+  min-height: 0;
+  padding-block: clamp(24px, 4vw, 48px);
+}
+.detail-page {
+  padding-block: clamp(20px, 3vw, 36px);
+}
+.detail-page .back-link {
+  margin-bottom: 16px;
+}
+.detail-page .page-lede {
+  margin-block: 12px 18px;
+}
+.detail-layout {
+  margin-top: 20px;
+}
+.contact-details {
+  margin-top: 18px;
+  gap: 10px;
+}
+.timeline div {
+  padding-block: 12px;
+}
+.security-grid.carousel-ready {
+  margin-top: 12px;
+}
+.security-carousel-count {
+  margin-block: 7px;
+}
+.security-download .download-status:empty {
+  display: none;
+}
+#proyectos.section {
+  padding-block: 20px 24px;
+}
+#proyectos .section-heading {
+  margin-bottom: 12px;
+}
+@media (max-width: 650px) {
+  .profile,
+  .contact,
+  .detail-page {
+    padding-block: 20px 24px;
+  }
+  #proyectos.section {
+    padding-block: 16px 20px;
+  }
+}
