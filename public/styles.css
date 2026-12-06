@@ -1891,3 +1891,30 @@ main {
 [data-page="inicio"].hero { background: #0c0c0c; }
 [data-page="inicio"] .hero-photo { display: none; }
 [data-page="inicio"].hero::after { background: none; }
+
+
+/* Dotted Glow Background: adaptación CSS local, mitad izquierda del inicio. */
+[data-page="inicio"].hero::after {
+  width: 50%;
+  right: auto;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, #b1f5dfb0 0.8px, #77dcb744 1.7px, transparent 3.5px),
+    radial-gradient(circle, #80d9bc70 0.7px, transparent 2.5px),
+    radial-gradient(ellipse at 18% 45%, #377d642b, transparent 72%);
+  background-size: 24px 24px, 24px 24px, 100% 100%;
+  background-position: 0 0, 12px 12px, center;
+  mask-image: linear-gradient(to right, #000 0%, #000 65%, transparent 100%);
+  opacity: .62;
+  animation: home-dotted-glow 4s ease-in-out infinite alternate;
+}
+@keyframes home-dotted-glow {
+  0% { opacity: .42; }
+  100% { opacity: .82; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-page="inicio"].hero::after { animation: none; }
+}
+@media (max-width: 650px) {
+  [data-page="inicio"].hero::after { opacity: .4; animation: none; }
+}
