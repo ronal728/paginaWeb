@@ -383,3 +383,7 @@ function initSecurityCarousel() {
   select(active);
 }
 initSecurityCarousel();
+
+// Año del pie de página, sin dependencias externas.
+const footerYear = document.querySelector("#footer-year");
+if (footerYear) footerYear.textContent = String(new Date().getFullYear());
