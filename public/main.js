@@ -560,60 +560,63 @@ window.addEventListener("hashchange", applyGlobalStarBorder);
 
 // 3D Card Effect: perspectiva local de la tarjeta original de Tus Tareas Ya.
 function initTaskPreviewTilt() {
-  const selector = '.project-button[data-project="tus-tareas-ya"] .task-illustration';
-  const area = document.querySelector(selector);
-  const card = area?.querySelector(".task-preview");
-  if (!area || !card) return;
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
-  const layers = [...card.querySelectorAll(".task-preview-caption, strong, ol")];
-  const depths = [16, 32, 22];
+  const selector = '.project-button[data-project="tus-tareas-ya"] .task-illustration, #detail-visual .task-illustration';
+  let activeArea = null;
   let frame = 0;
-  let x = 0;
-  let y = 0;
-  let active = false;
-
-  function render() {
-    frame = 0;
-    card.style.transform = active
-      ? "perspective(900px) rotateX(" + (-y * 12) + "deg) rotateY(" + (x * 12) + "deg) rotateZ(-3deg)"
-      : "rotate(-3deg)";
-    layers.forEach((layer, index) => {
-      layer.style.transform = active ? "translateZ(" + depths[index] + "px)" : "translateZ(0)";
-    });
+  let x = 0, y = 0;
+  function clear(area) {
+    if (!area) return;
+    const card = area.querySelector(".task-preview");
+    if (!card) return;
+    card.style.transition = "transform 280ms ease-out";
+    card.style.removeProperty("transform");
+    for (const layer of card.querySelectorAll(".task-preview-caption, strong, ol")) {
+      layer.style.removeProperty("transform");
+    }
   }
   function reset() {
-    active = false;
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
-    if (reducedMotion.matches || !finePointer.matches) {
-      card.style.removeProperty("transition");
-      card.style.removeProperty("transform");
-      card.style.removeProperty("transform-style");
-      layers.forEach((layer) => {
-        layer.style.removeProperty("transition");
-        layer.style.removeProperty("transform");
-      });
-      return;
-    }
-    card.style.transition = "transform 280ms ease-out";
-    render();
+    clear(activeArea);
+    activeArea = null;
   }
-  area.addEventListener("pointermove", (event) => {
+  function render() {
+    frame = 0;
+    if (!activeArea || !activeArea.isConnected) return reset();
+    const card = activeArea.querySelector(".task-preview");
+    if (!card) return;
+    card.style.transform = "perspective(900px) rotateX(" + (-y * 12) + "deg) rotateY(" + (x * 12) + "deg) rotateZ(-3deg)";
+    const depths = [16, 32, 22];
+    [...card.querySelectorAll(".task-preview-caption, strong, ol")].forEach((layer, i) => {
+      layer.style.transform = "translateZ(" + depths[i] + "px)";
+    });
+  }
+  document.addEventListener("pointermove", event => {
     if (event.pointerType !== "mouse" || reducedMotion.matches || !finePointer.matches) return;
+    const area = event.target instanceof Element ? event.target.closest(selector) : null;
+    if (!area || !area.querySelector(".task-preview")) return reset();
+    if (activeArea !== area) {
+      reset();
+      activeArea = area;
+      const card = area.querySelector(".task-preview");
+      card.style.transformStyle = "preserve-3d";
+      card.style.transition = "transform 110ms ease-out";
+      for (const layer of card.querySelectorAll(".task-preview-caption, strong, ol")) {
+        layer.style.transition = "transform 220ms ease-out";
+      }
+    }
     const bounds = area.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
     x = Math.max(-1, Math.min(1, (event.clientX - bounds.left) / bounds.width * 2 - 1));
     y = Math.max(-1, Math.min(1, (event.clientY - bounds.top) / bounds.height * 2 - 1));
-    if (!active) {
-      card.style.transformStyle = "preserve-3d";
-      card.style.transition = "transform 110ms ease-out";
-      layers.forEach((layer) => { layer.style.transition = "transform 220ms ease-out"; });
-      active = true;
-    }
     if (!frame) frame = requestAnimationFrame(render);
   }, { passive: true });
-  area.addEventListener("pointerleave", reset);
-  area.addEventListener("pointercancel", reset);
+  document.addEventListener("pointerout", event => {
+    if (activeArea && event.target instanceof Node && activeArea.contains(event.target) &&
+        (!(event.relatedTarget instanceof Node) || !activeArea.contains(event.relatedTarget))) reset();
+  });
+  document.addEventListener("pointercancel", reset);
   window.addEventListener("hashchange", reset);
   reducedMotion.addEventListener("change", reset);
   finePointer.addEventListener("change", reset);
