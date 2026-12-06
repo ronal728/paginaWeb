@@ -1844,3 +1844,15 @@ main {
   background: conic-gradient(transparent 0deg 270deg, #136d5966 300deg, #16836c 325deg, #fff 345deg, transparent 360deg);
   animation-duration: 2.8s;
 }
+
+/* Alineación exclusiva de la experiencia municipal. */
+#detail-body[data-project="gestion-digital"] > p,
+#detail-body[data-project="gestion-digital"] dd {
+  text-align: justify;
+  text-align-last: start;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+#detail-body[data-project="gestion-digital"] dt {
+  text-align: left;
+}

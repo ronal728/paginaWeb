@@ -80,9 +80,9 @@ function showPage() {
         project.querySelector(".eyebrow").textContent;
       document.querySelector("#detail-summary").textContent =
         project.querySelector(".card-content p").textContent;
-      document
-        .querySelector("#detail-body")
-        .replaceChildren(project.querySelector("template").content.cloneNode(true));
+      const detailBody = document.querySelector("#detail-body");
+      detailBody.dataset.project = slug;
+      detailBody.replaceChildren(project.querySelector("template").content.cloneNode(true));
       const visual = project.querySelector("img, .task-illustration").cloneNode(true);
       document.querySelector("#detail-visual").replaceChildren(visual);
     }
