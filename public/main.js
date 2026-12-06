@@ -580,6 +580,7 @@ function initTaskPreviewTilt() {
   let x = 0, y = 0;
   function clear(area) {
     if (!area) return;
+    area.classList.remove("task-tilt-active");
     const card = area.querySelector(".task-preview");
     if (!card) return;
     card.style.transition = "transform 280ms ease-out";
@@ -605,13 +606,17 @@ function initTaskPreviewTilt() {
       layer.style.transform = "translateZ(" + depths[i] + "px)";
     });
   }
-  document.addEventListener("pointermove", event => {
-    if (event.pointerType !== "mouse" || reducedMotion.matches || !finePointer.matches) return;
+  function track(event) {
+    if (reducedMotion.matches) return;
+    const touch = event.pointerType === "touch" || event.pointerType === "pen";
+    if (!touch && (event.pointerType !== "mouse" || !finePointer.matches)) return;
+    if (touch && event.type === "pointermove" && !activeArea) return;
     const area = event.target instanceof Element ? event.target.closest(selector) : null;
     if (!area || !area.querySelector(".task-preview")) return reset();
     if (activeArea !== area) {
       reset();
       activeArea = area;
+      area.classList.add("task-tilt-active");
       const card = area.querySelector(".task-preview");
       card.style.transformStyle = "preserve-3d";
       card.style.transition = "transform 110ms ease-out";
@@ -624,6 +629,13 @@ function initTaskPreviewTilt() {
     x = Math.max(-1, Math.min(1, (event.clientX - bounds.left) / bounds.width * 2 - 1));
     y = Math.max(-1, Math.min(1, (event.clientY - bounds.top) / bounds.height * 2 - 1));
     if (!frame) frame = requestAnimationFrame(render);
+  }
+  document.addEventListener("pointermove", track, { passive: true });
+  document.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "mouse") track(event);
+  }, { passive: true });
+  document.addEventListener("pointerup", event => {
+    if (event.pointerType !== "mouse") reset();
   }, { passive: true });
   document.addEventListener("pointerout", event => {
     if (activeArea && event.target instanceof Node && activeArea.contains(event.target) &&
@@ -743,13 +755,23 @@ function initHeroTextHover() {
   title.append(layer);
   const fine = matchMedia("(hover: hover) and (pointer: fine)");
   function reset() { title.classList.remove("hero-title-hovering"); }
-  title.addEventListener("pointermove", event => {
-    if (event.pointerType !== "mouse" || reducedMotion.matches || !fine.matches) return;
+  function track(event) {
+    if (reducedMotion.matches) return;
+    const touch = event.pointerType === "touch" || event.pointerType === "pen";
+    if (!touch && (event.pointerType !== "mouse" || !fine.matches)) return;
+    if (touch && event.type === "pointermove" && !title.classList.contains("hero-title-hovering")) return;
     const bounds = title.getBoundingClientRect();
     title.style.setProperty("--title-glow-x", (event.clientX - bounds.left) + "px");
     title.style.setProperty("--title-glow-y", (event.clientY - bounds.top) + "px");
     title.classList.add("hero-title-hovering");
-  }, {passive:true});
+  }
+  title.addEventListener("pointermove", track, { passive: true });
+  title.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "mouse") track(event);
+  }, { passive: true });
+  title.addEventListener("pointerup", event => {
+    if (event.pointerType !== "mouse") reset();
+  }, { passive: true });
   title.addEventListener("pointerleave", reset);
   title.addEventListener("pointercancel", reset);
   window.addEventListener("hashchange", reset);
