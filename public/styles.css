@@ -2171,3 +2171,35 @@ main {
 @media (prefers-reduced-motion: reduce) {
   #detail-visual > .municipal-image-border::before { animation: none; }
 }
+
+
+/* Tus Tareas Ya: movimiento 3D y reflejo en pantallas táctiles. */
+@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  .project-button[data-project="tus-tareas-ya"] .task-illustration .task-preview,
+  #detail-visual .task-illustration .task-preview {
+    transform-style: preserve-3d;
+    animation: task-touch-float 5s ease-in-out infinite;
+  }
+  .project-button[data-project="tus-tareas-ya"] .task-illustration.task-tilt-active .task-preview,
+  #detail-visual .task-illustration.task-tilt-active .task-preview {
+    animation: none;
+  }
+  .project-button[data-project="tus-tareas-ya"] .task-preview-caption,
+  #detail-visual .task-preview-caption { transform: translateZ(12px); }
+  .project-button[data-project="tus-tareas-ya"] .task-preview strong,
+  #detail-visual .task-preview strong { transform: translateZ(24px); }
+  .project-button[data-project="tus-tareas-ya"] .task-preview ol,
+  #detail-visual .task-preview ol { transform: translateZ(16px); }
+  #proyectos .project-button[data-project="tus-tareas-ya"] .project-glare::before {
+    animation: task-touch-glare 7s ease-in-out infinite;
+  }
+}
+@keyframes task-touch-float {
+  0%, 100% { transform: perspective(900px) rotateX(3deg) rotateY(-6deg) rotateZ(-3deg) translateY(0); }
+  50% { transform: perspective(900px) rotateX(-4deg) rotateY(6deg) rotateZ(-1deg) translateY(-7px); }
+}
+@keyframes task-touch-glare {
+  0%, 64% { transform: translateX(-85%); opacity: 0; }
+  73% { opacity: 1; }
+  88%, 100% { transform: translateX(85%); opacity: 0; }
+}
