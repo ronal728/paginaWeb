@@ -67,6 +67,11 @@ function showPage() {
       if (link.dataset.filter === category.filter) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     }
+  } else if (route.startsWith("certificado/")) {
+    const number = route.slice("certificado/".length);
+    const selected = certificateEntries.find((item) => item.number === number);
+    pageName = selected ? "certificado-detalle" : "no-encontrada";
+    if (selected) renderCertificate(selected);
   } else if (route.startsWith("proyecto/")) {
     const slug = route.slice("proyecto/".length);
     const project = projects.find(
@@ -122,6 +127,7 @@ function showPage() {
     const target = link.hash.slice(1);
     const current =
       target === pageName ||
+      (target === "certificados" && pageName === "certificado-detalle") ||
       (target === "proyectos" && ["detalle", "seguridad-detalle"].includes(pageName));
     if (current) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -172,6 +178,92 @@ function loadSecurityAssets() {
       status.textContent = "No se pudo comprobar el informe. Recarga la página.";
     });
 }
+// Certificados: un documento por ficha, con rutas y archivos independientes.
+const certificateEntries = [...document.querySelectorAll(".certificate-card")].map((card, index) => ({
+  number: String(index + 1).padStart(2, "0"),
+  title: card.querySelector("h2").textContent,
+  issuer: card.querySelector("p").textContent,
+}));
+let certificateRequest = 0;
+function renderCertificate(item) {
+  const request = ++certificateRequest;
+  const status = document.querySelector("#certificate-document-status");
+  const link = document.querySelector("#certificate-pdf");
+  const image = document.querySelector("#certificate-image");
+  document.querySelector("#certificate-number").textContent = "Documento " + item.number + " de " + certificateEntries.length;
+  document.querySelector("#certificate-title").textContent = item.title;
+  document.querySelector("#certificate-issuer").textContent = item.issuer;
+  link.hidden = true;
+  link.removeAttribute("href");
+  image.hidden = true;
+  image.removeAttribute("src");
+  status.hidden = false;
+  status.textContent = "Documento en preparación para publicación.";
+  // Solo archivos de la lista de certificados, con nombre fijo y mismo origen.
+  const path = "./assets/certificados/certificado-" + item.number;
+  fetch(path + ".pdf", { method: "HEAD", redirect: "error", credentials: "same-origin" })
+    .then((response) => {
+      if (request !== certificateRequest || !response.ok ||
+          !(response.headers.get("content-type") || "").includes("application/pdf")) return;
+      link.href = path + ".pdf";
+      link.hidden = false;
+      status.hidden = true;
+    }).catch(() => {});
+  fetch(path + ".webp", { method: "HEAD", redirect: "error", credentials: "same-origin" })
+    .then((response) => {
+      if (request !== certificateRequest || !response.ok ||
+          !(response.headers.get("content-type") || "").startsWith("image/")) return;
+      image.alt = "Vista del certificado: " + item.title;
+      image.src = path + ".webp";
+      image.hidden = false;
+    }).catch(() => {});
+}
+
+function initCertificateCarousel() {
+  const track = document.querySelector(".certificate-track");
+  if (!track) return;
+  const cards = [...track.querySelectorAll(".certificate-card")];
+  const count = document.querySelector(".certificate-count");
+  const prev = document.querySelector(".certificate-prev");
+  const next = document.querySelector(".certificate-next");
+  let active = 0;
+  function update() {
+    const center = track.scrollLeft + track.clientWidth / 2;
+    let nearest = 0;
+    cards.forEach((card, index) => {
+      const distance = (node) => Math.abs(node.offsetLeft + node.offsetWidth / 2 - center);
+      if (distance(card) < distance(cards[nearest])) nearest = index;
+    });
+    active = nearest;
+    const label = (active + 1) + " de " + cards.length;
+    if (count.textContent !== label) count.textContent = label;
+    prev.disabled = active === 0;
+    next.disabled = active === cards.length - 1;
+  }
+  function go(index) {
+    const card = cards[Math.max(0, Math.min(cards.length - 1, index))];
+    track.scrollTo({
+      left: card.offsetLeft - (track.clientWidth - card.offsetWidth) / 2,
+      behavior: reducedMotion.matches ? "auto" : "smooth",
+    });
+  }
+  prev.addEventListener("click", () => go(active - 1));
+  next.addEventListener("click", () => go(active + 1));
+  track.addEventListener("scroll", update, { passive: true });
+  track.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    go(active + (event.key === "ArrowRight" ? 1 : -1));
+  });
+  window.addEventListener("resize", update);
+  window.addEventListener("hashchange", () => {
+    if (location.hash === "#certificados") requestAnimationFrame(update);
+  });
+  prev.disabled = true;
+  if (location.hash === "#certificados") requestAnimationFrame(update);
+}
+initCertificateCarousel();
+
 // Inicialización de la navegación. showPage ya comprueba los informes cuando corresponde.
 window.addEventListener("hashchange", showPage);
 showPage();
