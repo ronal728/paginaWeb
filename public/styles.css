@@ -2741,3 +2741,91 @@ img, iframe, video { max-width: 100%; }
   .certificate-detail-actions .certificate-pdf > .certificate-button-star::before,
   .certificate-detail .certificate-document > .certificate-star::before { animation: none; }
 }
+
+
+/* Iconos de cristal interactivos y destello perimetral SVG continuo. */
+.certificate-detail-actions .certificate-pdf:not([hidden]) {
+  min-height: 54px;
+  gap: 7px;
+  padding: 7px 15px 7px 8px;
+  border-radius: 999px;
+  overflow: visible;
+  transition: transform .22s ease, box-shadow .22s ease;
+}
+.certificate-detail-actions .certificate-action-label { font-size: inherit; }
+.certificate-detail-actions .certificate-icon-glass {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #eafff4bb;
+  border-radius: 50%;
+  color: #164d3d;
+  background: linear-gradient(145deg, #f5fff9, #9ed5c6);
+  box-shadow: inset 0 1px 3px #ffffffa6, 0 2px 7px #245c4b36;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.certificate-detail-actions .certificate-button-icon {
+  width: 25px;
+  height: 25px;
+  opacity: 1;
+  transition: transform .25s ease;
+}
+.certificate-detail-actions .certificate-button-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 5;
+  fill: none;
+}
+.certificate-ring-tail, .certificate-ring-light {
+  fill: none;
+  stroke-linecap: round;
+  animation: certificate-ring-run 2.8s linear infinite;
+}
+.certificate-ring-tail {
+  stroke: #18836a;
+  stroke-width: 2.6px;
+  stroke-dasharray: 24 76;
+}
+.certificate-ring-light {
+  stroke: #f7fffb;
+  stroke-width: 2px;
+  stroke-dasharray: 9 91;
+  filter: drop-shadow(0 0 2px #afffe1) drop-shadow(0 0 4px #5fffc1);
+}
+@keyframes certificate-ring-run { to { stroke-dashoffset: -100; } }
+@media (hover: hover) {
+  .certificate-detail-actions .certificate-pdf:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 18px #83e8c88a, 0 0 32px #70c6aa4f;
+  }
+  .certificate-detail-actions .certificate-pdf:hover .certificate-icon-glass {
+    transform: rotate(-7deg) scale(1.09);
+    box-shadow: 0 0 12px #eafff4b0;
+  }
+  #certificate-pdf:hover .certificate-button-icon { transform: translateY(-2px); }
+  #certificate-download-pdf:hover .certificate-download-arrow { animation: certificate-arrow-bounce .65s ease-in-out infinite alternate; }
+}
+.certificate-detail-actions .certificate-pdf:active { transform: scale(.96); }
+.certificate-detail-actions .certificate-pdf:active .certificate-icon-glass,
+.certificate-detail-actions .certificate-pdf:focus-visible .certificate-icon-glass { transform: scale(1.12); }
+#certificate-download-pdf:active .certificate-download-arrow { transform: translateY(3px); }
+@keyframes certificate-arrow-bounce { to { transform: translateY(3px); } }
+@media (max-width: 650px) {
+  .certificate-detail-actions .certificate-pdf:not([hidden]) { min-height: 48px; padding: 6px; gap: 5px; }
+  .certificate-detail-actions .certificate-icon-glass { width: 27px; height: 27px; }
+  .certificate-detail-actions .certificate-button-icon { width: 20px; height: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .certificate-detail-actions .certificate-ring-tail,
+  .certificate-detail-actions .certificate-ring-light,
+  #certificate-download-pdf:hover .certificate-download-arrow { animation: none; }
+  .certificate-detail-actions .certificate-pdf,
+  .certificate-detail-actions .certificate-icon-glass,
+  .certificate-detail-actions .certificate-button-icon { transition: none; }
+}
