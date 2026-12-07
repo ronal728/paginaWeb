@@ -645,6 +645,66 @@ for (const control of glassButtons) {
   control.addEventListener("pointercancel", resetReflection);
 }
 
+// Dynamic Island: reflects actual download requests without claiming the browser saved the file.
+const downloadIsland = (() => {
+  const node = document.querySelector("#download-island");
+  const title = document.querySelector("#download-island-title");
+  const name = document.querySelector("#download-island-name");
+  let sequence = 0, timer = 0, hideTimer = 0, startedAt = 0;
+  function fileLabel(link) {
+    const card = link.closest(".certificate-card");
+    if (card) return card.querySelector("h2").textContent.trim();
+    if (link.id === "certificate-download-pdf") return document.querySelector("#certificate-title").textContent.trim();
+    if (link.id === "download-cv") return "Hoja de vida · Ronal Figueroa";
+    if (link.matches(".experience-download")) return "Certificación laboral · El Peñol";
+    const file = link.download || "Documento PDF";
+    return file.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ");
+  }
+  function start(link) {
+    if (!node) return 0;
+    const token = ++sequence;
+    clearTimeout(timer);
+    clearTimeout(hideTimer);
+    startedAt = performance.now();
+    node.classList.remove("is-closing");
+    node.hidden = false;
+    node.dataset.state = "loading";
+    title.textContent = "Preparando descarga";
+    name.textContent = fileLabel(link);
+    return token;
+  }
+  function finish(token, ok) {
+    if (!node || !token || token !== sequence) return;
+    clearTimeout(timer);
+    const delay = reducedMotion.matches ? 0 : Math.max(0, 550 - (performance.now() - startedAt));
+    timer = setTimeout(() => {
+      if (token !== sequence) return;
+      node.dataset.state = ok ? "started" : "error";
+      title.textContent = ok ? "Descarga iniciada" : "No se pudo descargar";
+      timer = setTimeout(() => {
+        if (token !== sequence) return;
+        node.classList.add("is-closing");
+        hideTimer = setTimeout(() => {
+          if (token === sequence) { node.hidden = true; node.dataset.state = "idle"; }
+        }, reducedMotion.matches ? 0 : 240);
+      }, ok ? 3200 : 4500);
+    }, delay);
+  }
+  return { start, finish };
+})();
+
+// Native same-origin PDF downloads (including the Sling gesture's synthetic click).
+// Preserve native browser behavior on iOS and Android; saving completion is not observable.
+document.addEventListener("click", (event) => {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const link = event.target instanceof Element ? event.target.closest("a[download][href]") : null;
+  if (!link || link.hidden || link.matches(".report-download-link") || link.getAttribute("aria-disabled") === "true") return;
+  const url = new URL(link.href, location.href);
+  if (url.origin !== location.origin || !url.pathname.toLowerCase().endsWith(".pdf")) return;
+  const token = downloadIsland.start(link);
+  downloadIsland.finish(token, true);
+});
+
 // Descarga de informes sin salir del portafolio, incluida la vista HTMLPreview.
 document.addEventListener("click", async (event) => {
   const link =
@@ -667,6 +727,7 @@ document.addEventListener("click", async (event) => {
   const status = link.parentElement.querySelector(".download-status");
   link.setAttribute("aria-busy", "true");
   status.textContent = "Preparando descarga…";
+  const islandToken = downloadIsland.start(link);
   try {
     // Sirve los informes desde el despliegue y conserva la URL autorizada para HTMLPreview.
     const preview = location.origin === "https://htmlpreview.github.io";
@@ -692,8 +753,10 @@ document.addEventListener("click", async (event) => {
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     status.textContent = "Descarga iniciada.";
+    downloadIsland.finish(islandToken, true);
   } catch {
     status.textContent = "No se pudo descargar el informe. Inténtalo de nuevo.";
+    downloadIsland.finish(islandToken, false);
   } finally {
     link.removeAttribute("aria-busy");
   }

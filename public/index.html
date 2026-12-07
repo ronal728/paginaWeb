@@ -1346,6 +1346,19 @@
       ></noscript>
     </aside>
 
+    <div class="download-island" id="download-island" role="status" aria-live="polite" aria-atomic="true" hidden data-state="idle">
+      <span class="download-island-symbol" aria-hidden="true">
+        <svg class="download-island-file" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6zM14 3v5h5M12 11v6m-3-3 3 3 3-3"/></svg>
+        <svg class="download-island-check" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"/></svg>
+        <svg class="download-island-error" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v9m0 4v.1"/></svg>
+      </span>
+      <span class="download-island-copy">
+        <strong id="download-island-title"></strong>
+        <span id="download-island-name"></span>
+      </span>
+      <span class="download-island-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    </div>
+
     <script src="./main.js" defer></script
   ></body>
 </html>

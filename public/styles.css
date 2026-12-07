@@ -2915,3 +2915,73 @@ img, iframe, video { max-width: 100%; }
   opacity: 1;
   visibility: visible;
 }
+
+
+/* Dynamic Island de descargas, adaptación local: no desplaza el contenido. */
+.download-island {
+  position: fixed;
+  z-index: 50;
+  top: max(12px, calc(env(safe-area-inset-top, 0px) + 9px));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: min(420px, calc(100% - 28px));
+  min-height: 64px;
+  padding: 10px 16px 10px 10px;
+  border: 1px solid #7eb8a599;
+  border-radius: 999px;
+  background: #090f0e;
+  color: #f1fff8;
+  box-shadow: 0 8px 30px #05140c66, 0 0 18px #72d8af40, inset 0 1px 1px #ffffff20;
+  transform: translateX(-50%);
+  transform-origin: top center;
+  pointer-events: none;
+  animation: download-island-enter .46s cubic-bezier(.2,.85,.25,1.18) both;
+}
+.download-island-symbol {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #18372c;
+  color: #a9e8ce;
+}
+.download-island-symbol svg { grid-area: 1 / 1; }
+.download-island-check, .download-island-error { display: none; }
+.download-island-copy { min-width: 0; display: grid; gap: 4px; }
+.download-island-copy strong { font-size: .86rem; line-height: 1.2; font-weight: 750; }
+.download-island-copy > span { font-size: .72rem; color: #b9cfc5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.download-island-dots { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.download-island-dots i { width: 5px; height: 5px; border-radius: 50%; background: #91e7c4; animation: download-island-pulse 1s ease-in-out infinite; }
+.download-island-dots i:nth-child(2) { animation-delay: .14s; }
+.download-island-dots i:nth-child(3) { animation-delay: .28s; }
+.download-island[data-state="started"] { border-color: #72d4a9; animation: download-island-confirm .34s cubic-bezier(.2,.85,.25,1.1) both; }
+.download-island[data-state="started"] .download-island-symbol { background: #174b34; color: #8ff3b8; }
+.download-island[data-state="started"] .download-island-check,
+.download-island[data-state="error"] .download-island-error { display: block; }
+.download-island[data-state="started"] .download-island-file,
+.download-island[data-state="error"] .download-island-file,
+.download-island:not([data-state="loading"]) .download-island-dots { display: none; }
+.download-island[data-state="error"] .download-island-symbol { background: #542b25; color: #ffc0ae; }
+.download-island.is-closing { animation: download-island-exit .24s ease-in both; }
+@keyframes download-island-enter {
+  from { opacity: 0; transform: translate(-50%, -14px) scale(.55,.65); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+@keyframes download-island-confirm {
+  0% { transform: translateX(-50%) scale(.96); }
+  60% { transform: translateX(-50%) scale(1.035); }
+  100% { transform: translateX(-50%) scale(1); }
+}
+@keyframes download-island-exit { to { opacity: 0; transform: translate(-50%,-10px) scale(.65); } }
+@keyframes download-island-pulse { 0%, 100% { opacity: .35; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.2); } }
+@media(max-width:650px) {
+  .download-island { min-height: 58px; gap: 9px; padding: 8px 12px 8px 8px; }
+  .download-island-symbol { flex-basis: 36px; height: 36px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .download-island, .download-island[data-state="started"], .download-island.is-closing, .download-island-dots i { animation: none; }
+}
