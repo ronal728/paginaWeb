@@ -2542,3 +2542,48 @@ img, iframe, video { max-width: 100%; }
   .certificate-orbit .certificate-card { width: min(68%, 235px); height: 220px; padding: 12px; gap: 7px; }
   .certificate-orbit .certificate-card h2 { font-size: clamp(.88rem, 4vw, 1.12rem); }
 }
+
+
+/* Certificados: composición orbital más compacta, sin recortar fichas. */
+.certificates-page {
+  padding-block: clamp(14px, 2vw, 26px) 20px;
+}
+.certificates-heading {
+  margin-bottom: 8px;
+}
+.certificates-heading h1 {
+  margin-block: 6px 8px;
+}
+.certificates-heading > p.eyebrow {
+  margin-block: 0 4px;
+}
+.certificates-heading > p:not(.eyebrow) {
+  margin-block: 8px 12px;
+}
+.certificates-page .certificate-carousel {
+  width: min(100%, 1000px);
+  margin-inline: auto;
+}
+.certificates-page .certificate-track.certificate-orbit {
+  height: clamp(355px, 39vw, 430px);
+}
+.certificates-page .certificate-controls {
+  margin-top: 8px;
+  gap: 14px;
+}
+.certificates-page .certificate-orbit-options {
+  margin-top: 8px;
+  gap: 8px;
+}
+.certificates-page .certificate-help {
+  margin-top: 8px;
+}
+.certificates-page .certificate-track:not(.certificate-orbit) {
+  padding-block: 16px;
+}
+@media (max-width: 650px) {
+  .certificates-page { padding-block: 14px 18px; }
+  .certificates-page .certificate-track.certificate-orbit {
+    height: clamp(335px, 91vw, 390px);
+  }
+}
