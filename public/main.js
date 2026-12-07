@@ -40,7 +40,7 @@ function showPage() {
   }
   let pageName = route;
   let title = "Ingeniería con propósito";
-  const category = Object.hasOwn(categories, route) ? categories[route] : undefined;
+  const category = Object.prototype.hasOwnProperty.call(categories, route) ? categories[route] : undefined;
   if (
     [
       "ciberseguridad",
@@ -67,6 +67,11 @@ function showPage() {
       if (link.dataset.filter === category.filter) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     }
+  } else if (route.startsWith("certificado/")) {
+    const number = route.slice("certificado/".length);
+    const selected = certificateEntries.find((item) => item.number === number);
+    pageName = selected ? "certificado-detalle" : "no-encontrada";
+    if (selected) renderCertificate(selected);
   } else if (route.startsWith("proyecto/")) {
     const slug = route.slice("proyecto/".length);
     const project = projects.find(
@@ -82,6 +87,8 @@ function showPage() {
         project.querySelector(".card-content p").textContent;
       const detailBody = document.querySelector("#detail-body");
       detailBody.dataset.project = slug;
+      detailBody.closest(".detail-layout").dataset.project = slug;
+      detailBody.closest('[data-page="detalle"]').dataset.project = slug;
       detailBody.replaceChildren(project.querySelector("template").content.cloneNode(true));
       const visual = project.querySelector("img, .task-illustration").cloneNode(true);
       if (visual instanceof HTMLImageElement && visual.dataset.detailSrc) {
@@ -120,6 +127,7 @@ function showPage() {
     const target = link.hash.slice(1);
     const current =
       target === pageName ||
+      (target === "certificados" && pageName === "certificado-detalle") ||
       (target === "proyectos" && ["detalle", "seguridad-detalle"].includes(pageName));
     if (current) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -170,6 +178,391 @@ function loadSecurityAssets() {
       status.textContent = "No se pudo comprobar el informe. Recarga la página.";
     });
 }
+// Certificados: un documento por ficha, con rutas y archivos independientes.
+const certificateEntries = [...document.querySelectorAll(".certificate-card")].map((card, index) => ({
+  number: String(index + 1).padStart(2, "0"),
+  title: card.querySelector("h2").textContent,
+  issuer: card.querySelector("p").textContent,
+}));
+let certificateRequest = 0;
+function renderCertificate(item) {
+  const request = ++certificateRequest;
+  const status = document.querySelector("#certificate-document-status");
+  const link = document.querySelector("#certificate-pdf");
+  const download = document.querySelector("#certificate-download-pdf");
+  const image = document.querySelector("#certificate-image");
+  document.querySelector("#certificate-number").textContent = "Documento " + item.number + " de " + certificateEntries.length;
+  document.querySelector("#certificate-title").textContent = item.title;
+  document.querySelector("#certificate-issuer").textContent = item.issuer;
+  link.hidden = true;
+  link.removeAttribute("href");
+  download.hidden = true;
+  download.removeAttribute("href");
+  image.hidden = true;
+  image.removeAttribute("src");
+  status.hidden = false;
+  status.textContent = "Documento en preparación para publicación.";
+  // Solo archivos de la lista de certificados, con nombre fijo y mismo origen.
+  const path = "./assets/certificados/certificado-" + item.number;
+  fetch(path + ".pdf", { method: "HEAD", redirect: "error", credentials: "same-origin" })
+    .then((response) => {
+      if (request !== certificateRequest || !response.ok ||
+          !(response.headers.get("content-type") || "").includes("application/pdf")) return;
+      link.href = path + ".pdf";
+      link.hidden = false;
+      download.href = path + ".pdf";
+      download.download = "certificado-" + item.number + ".pdf";
+      download.hidden = false;
+      status.hidden = true;
+    }).catch(() => {});
+  fetch(path + ".webp", { method: "HEAD", redirect: "error", credentials: "same-origin" })
+    .then((response) => {
+      if (request !== certificateRequest || !response.ok ||
+          !(response.headers.get("content-type") || "").startsWith("image/")) return;
+      image.alt = "Vista del certificado: " + item.title;
+      image.src = path + ".webp";
+      image.hidden = false;
+    }).catch(() => {});
+}
+
+// Las vistas previas y descargas se habilitan únicamente cuando existen los archivos.
+function initCertificateFiles() {
+  for (const card of document.querySelectorAll(".certificate-card")) {
+    const image = card.querySelector(".certificate-thumbnail");
+    const icon = card.querySelector(".certificate-document-icon");
+    const download = card.querySelector(".certificate-download");
+    if (!image || !download) continue;
+    let checked = false;
+    function ready() {
+      if (!image.naturalWidth) return;
+      image.classList.add("is-ready");
+      if (icon) icon.hidden = true;
+      if (checked) return;
+      checked = true;
+      fetch(download.href, { method: "HEAD", redirect: "error", credentials: "same-origin" })
+        .then((response) => {
+          if (response.ok && (response.headers.get("content-type") || "").includes("application/pdf")) {
+            download.hidden = false;
+          }
+        }).catch(() => {});
+    }
+    image.addEventListener("load", ready);
+    image.addEventListener("error", () => { image.classList.remove("is-ready"); if (icon) icon.hidden = false; });
+    if (image.complete) ready();
+  }
+}
+initCertificateFiles();
+
+// Sling Button: native pointer gesture on the certificate download icon.
+function initCertificateSling() {
+  const link = document.querySelector("#certificate-download-pdf");
+  if (!link) return;
+  const seat = link.querySelector(".certificate-sling-seat");
+  const pad = seat.querySelector(".certificate-sling-pad");
+  const band = seat.querySelector("line");
+  const meter = seat.querySelector(".certificate-sling-meter circle");
+  const particles = seat.querySelector(".certificate-sling-particles");
+  let drag = null, ignoreClickUntil = 0, sending = false, spring = null;
+  const threshold = 42, limit = 88;
+  function available() { return !link.hidden && link.hasAttribute("href"); }
+  function paint(x, y) {
+    const length = Math.hypot(x, y);
+    pad.style.setProperty("--sling-x", x + "px");
+    pad.style.setProperty("--sling-y", y + "px");
+    band.setAttribute("x2", String(x));
+    band.setAttribute("y2", String(y));
+    meter.style.strokeDashoffset = String(100 - Math.min(1, length / threshold) * 100);
+    seat.classList.toggle("sling-loaded", length >= threshold);
+  }
+  function reset(x = 0, y = 0, launched = false) {
+    seat.classList.remove("sling-dragging", "sling-loaded");
+    paint(0, 0);
+    if (spring) spring.cancel();
+    if (!reducedMotion.matches && pad.animate && (x || y)) {
+      const factor = launched ? -.34 : -.12;
+      spring = pad.animate([
+        { transform: "translate(" + x + "px," + y + "px)" },
+        { transform: "translate(" + x * factor + "px," + y * factor + "px)" },
+        { transform: "translate(0,0)" }
+      ], { duration: 430, easing: "cubic-bezier(.22,.8,.25,1)" });
+    }
+  }
+  function burst(x, y) {
+    if (reducedMotion.matches || !particles.animate) return;
+    const angle = Math.atan2(-y, -x);
+    for (let i = 0; i < 10; i++) {
+      const dot = document.createElement("span");
+      dot.className = "certificate-sling-particle";
+      particles.append(dot);
+      const a = angle + (i - 4.5) * .15;
+      const reach = 35 + (i % 4) * 12;
+      const animation = dot.animate([
+        { transform: "translate(0,0) scale(1)", opacity: 1 },
+        { transform: "translate(" + Math.cos(a)*reach + "px," + Math.sin(a)*reach + "px) scale(.15)", opacity: 0 }
+      ], { duration: 380 + (i % 3)*70, easing: "ease-out" });
+      animation.onfinish = () => dot.remove();
+      animation.oncancel = () => dot.remove();
+    }
+  }
+  seat.addEventListener("pointerdown", (event) => {
+    if (!available() || reducedMotion.matches || !event.isPrimary || event.button !== 0) return;
+    if (spring) spring.cancel();
+    drag = { id: event.pointerId, startX: event.clientX, startY: event.clientY, x: 0, y: 0, moved: false };
+    seat.classList.add("sling-dragging");
+    try { seat.setPointerCapture(event.pointerId); } catch {}
+  });
+  seat.addEventListener("pointermove", (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    let x = event.clientX - drag.startX, y = event.clientY - drag.startY;
+    const distance = Math.hypot(x,y);
+    if (distance > 6) drag.moved = true;
+    const scale = Math.min(1, limit / Math.max(1, distance));
+    drag.x = x * scale;
+    drag.y = y * scale;
+    paint(drag.x, drag.y);
+  });
+  function release(event, canceled) {
+    if (!drag || event.pointerId !== drag.id) return;
+    const state = drag;
+    drag = null;
+    const armed = !canceled && Math.hypot(state.x,state.y) >= threshold && available();
+    if (state.moved || canceled) ignoreClickUntil = performance.now() + 500;
+    reset(state.x,state.y,armed);
+    if (armed) {
+      burst(state.x,state.y);
+      // Keep the download in the synchronous user gesture; suppress the duplicate native click.
+      sending = true;
+      link.click();
+      sending = false;
+    }
+  }
+  seat.addEventListener("pointerup", (event) => release(event,false));
+  seat.addEventListener("pointercancel", (event) => release(event,true));
+  seat.addEventListener("lostpointercapture", (event) => release(event,true));
+  link.addEventListener("dragstart", (event) => event.preventDefault());
+  link.addEventListener("click", (event) => {
+    if (!sending && event.detail !== 0 && performance.now() < ignoreClickUntil) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+  link.addEventListener("keydown", (event) => {
+    if (event.key === " " && available()) { event.preventDefault(); if (!event.repeat) link.click(); }
+  });
+  window.addEventListener("hashchange", () => { drag = null; ignoreClickUntil = 0; reset(); });
+}
+initCertificateSling();
+
+function initCertificateCarousel() {
+  const page = document.querySelector("#certificados");
+  const track = page?.querySelector(".certificate-track");
+  if (!track) return;
+  const cards = [...track.querySelectorAll(".certificate-card")];
+  const count = page.querySelector(".certificate-count");
+  const prev = page.querySelector(".certificate-prev");
+  const next = page.querySelector(".certificate-next");
+  const options = page.querySelector(".certificate-orbit-options");
+  const pause = page.querySelector(".certificate-pause");
+  const mode = page.querySelector(".certificate-mode");
+  const help = page.querySelector(".certificate-help");
+  const path = page.querySelector(".certificate-orbit-path");
+  const ellipse = path.querySelector("ellipse");
+  let active = 0, group = 4, phase = Math.PI / 2, frame = 0, last = 0;
+  let paused = false, linear = false, orbit = false, hover = false, held = false;
+  let startX = null, startY = null, blockClickUntil = 0;
+  let width = 0, height = 0, rx = 0, ry = 0, visibleCards = [];
+  const wrap = (n, max) => Math.max(0, Math.min(max, n));
+  function label() {
+    const end = Math.min(active + group, cards.length);
+    const value = orbit ? (active + 1) + "–" + end + " de " + cards.length : (active + 1) + " de " + cards.length;
+    if (count.textContent !== value) count.textContent = value;
+    prev.disabled = active === 0;
+    next.disabled = orbit ? end === cards.length : active === cards.length - 1;
+  }
+  function draw() {
+    visibleCards.forEach((card, index) => {
+      const a = phase + index * Math.PI * 2 / visibleCards.length;
+      const depth = (Math.sin(a) + 1) / 2;
+      const x = width / 2 + Math.cos(a) * rx;
+      const y = height / 2 + Math.sin(a) * ry;
+      card.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) translate(-50%,-50%) scale(" + (.72 + .28 * depth).toFixed(3) + ")";
+      card.style.opacity = String(.78 + .22 * depth);
+      card.style.zIndex = String(2 + Math.round(depth * 100));
+    });
+  }
+  function refreshGroup() {
+    visibleCards = cards.slice(active, active + group);
+    cards.forEach((card, index) => { card.hidden = index < active || index >= active + group; });
+    phase = Math.PI / 2;
+    label();
+    draw();
+  }
+  function layout() {
+    if (!orbit || page.hidden) return;
+    width = track.clientWidth;
+    height = track.clientHeight;
+    if (!width || !height) return;
+    const newGroup = width < 600 ? 2 : 4;
+    if (group !== newGroup || !visibleCards.length) {
+      group = newGroup;
+      active = Math.floor(active / group) * group;
+      refreshGroup();
+    }
+    const cardWidth = Math.max(...visibleCards.map(card => card.offsetWidth));
+    const cardHeight = Math.max(...visibleCards.map(card => card.offsetHeight));
+    rx = Math.max(0, (width - cardWidth) / 2 - 16);
+    ry = Math.max(0, (height - cardHeight) / 2 - 12);
+    path.setAttribute("viewBox", "0 0 " + width + " " + height);
+    ellipse.setAttribute("cx", String(width / 2));
+    ellipse.setAttribute("cy", String(height / 2));
+    ellipse.setAttribute("rx", String(rx));
+    ellipse.setAttribute("ry", String(ry));
+    draw();
+  }
+  function stop() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    last = 0;
+  }
+  function allowed() {
+    return orbit && !page.hidden && !document.hidden && !paused && !hover && !held && !track.contains(document.activeElement);
+  }
+  function tick(now) {
+    frame = 0;
+    if (!allowed()) { last = 0; return; }
+    if (last) phase = (phase + Math.min(now - last, 80) * Math.PI * 2 / 18000) % (Math.PI * 2);
+    last = now;
+    draw();
+    frame = requestAnimationFrame(tick);
+  }
+  function sync() {
+    if (!allowed()) { stop(); return; }
+    if (!frame) frame = requestAnimationFrame(tick);
+  }
+  function linearInset() {
+    return parseFloat(getComputedStyle(track).paddingLeft) || 0;
+  }
+  function updateLinear() {
+    if (orbit || page.hidden) return;
+    const max = track.scrollWidth - track.clientWidth;
+    const left = track.scrollLeft + linearInset();
+    let nearest = 0;
+    cards.forEach((card, index) => {
+      if (Math.abs(card.offsetLeft - left) < Math.abs(cards[nearest].offsetLeft - left)) nearest = index;
+    });
+    active = max > 1 && track.scrollLeft >= max - 2 ? cards.length - 1 : nearest;
+    label();
+  }
+  function go(index) {
+    if (orbit) {
+      active = wrap(index, Math.floor((cards.length - 1) / group) * group);
+      refreshGroup();
+      sync();
+    } else {
+      active = wrap(index, cards.length - 1);
+      const card = cards[active];
+      let left = card.offsetLeft - linearInset();
+      // Al regresar desde el final, avanzar una tarjeta hacia atrás sin quedar atrapado en el límite.
+      if (track.scrollLeft >= track.scrollWidth - track.clientWidth - 2 && active < cards.length - 1) {
+        left = Math.min(left, track.scrollLeft - card.offsetWidth - 14);
+      }
+      track.scrollTo({left: Math.max(0, left), behavior: reducedMotion.matches ? "auto" : "smooth"});
+      label();
+    }
+  }
+  function setMode() {
+    stop();
+    orbit = !linear && !reducedMotion.matches;
+    track.classList.toggle("certificate-orbit", orbit);
+    options.hidden = false;
+    pause.hidden = !orbit;
+    mode.hidden = reducedMotion.matches;
+    mode.setAttribute("aria-pressed", String(!orbit));
+    mode.textContent = orbit ? "Vista lineal" : "Vista orbital";
+    help.textContent = orbit ? "Toca un certificado para abrirlo. Desliza o usa las flechas para cambiar de grupo." : "Desliza o utiliza las flechas para explorar los documentos.";
+    prev.setAttribute("aria-label", orbit ? "Grupo anterior" : "Certificado anterior");
+    next.setAttribute("aria-label", orbit ? "Grupo siguiente" : "Certificado siguiente");
+    if (orbit) {
+      track.scrollLeft = 0;
+      group = track.clientWidth < 600 ? 2 : 4;
+      active = Math.floor(active / group) * group;
+      refreshGroup();
+      layout();
+      sync();
+    } else {
+      visibleCards = [];
+      cards.forEach((card) => {
+        card.hidden = false;
+        card.style.removeProperty("transform");
+        card.style.removeProperty("opacity");
+        card.style.removeProperty("z-index");
+        // Safari may defer images inside a horizontal scroller after an orbital view.
+        const image = card.querySelector(".certificate-thumbnail");
+        if (image && !page.hidden) {
+          image.loading = "eager";
+          if (image.complete && image.naturalWidth > 0) {
+            image.classList.add("is-ready");
+          }
+        }
+      });
+      requestAnimationFrame(() => { if (!page.hidden) go(active); });
+    }
+    label();
+  }
+  prev.addEventListener("click", () => go(active - (orbit ? group : 1)));
+  next.addEventListener("click", () => go(active + (orbit ? group : 1)));
+  pause.addEventListener("click", () => {
+    paused = !paused;
+    pause.setAttribute("aria-pressed", String(paused));
+    pause.textContent = paused ? "Reanudar órbita" : "Pausar órbita";
+    sync();
+  });
+  mode.addEventListener("click", () => { linear = orbit; setMode(); });
+  track.addEventListener("scroll", updateLinear, { passive: true });
+  track.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    go(active + (event.key === "ArrowRight" ? 1 : -1) * (orbit ? group : 1));
+    if (orbit) track.focus({preventScroll: true});
+  });
+  track.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") { hover = true; sync(); } });
+  track.addEventListener("pointerleave", () => { hover = false; sync(); });
+  track.addEventListener("focusin", sync);
+  track.addEventListener("focusout", () => requestAnimationFrame(sync));
+  track.addEventListener("pointerdown", (event) => {
+    if (!orbit || event.pointerType === "mouse") return;
+    held = true;
+    startX = event.clientX;
+    startY = event.clientY;
+    sync();
+  }, { passive: true });
+  window.addEventListener("pointerup", (event) => {
+    if (!held) return;
+    const dx = event.clientX - startX, dy = event.clientY - startY;
+    held = false;
+    startX = startY = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      blockClickUntil = performance.now() + 500;
+      go(active + (dx < 0 ? group : -group));
+    }
+    sync();
+  }, { passive: true });
+  window.addEventListener("pointercancel", () => { held = false; startX = startY = null; sync(); }, { passive: true });
+  track.addEventListener("click", (event) => {
+    if (performance.now() < blockClickUntil) { event.preventDefault(); event.stopPropagation(); }
+  }, true);
+  window.addEventListener("resize", () => { layout(); updateLinear(); sync(); });
+  if ("ResizeObserver" in window) new ResizeObserver(layout).observe(track);
+  window.addEventListener("hashchange", () => requestAnimationFrame(() => {
+    if (page.hidden) { stop(); hover = held = false; return; }
+    setMode();
+  }));
+  document.addEventListener("visibilitychange", sync);
+  reducedMotion.addEventListener("change", setMode);
+  requestAnimationFrame(() => { if (!page.hidden) setMode(); });
+}
+initCertificateCarousel();
+
 // Inicialización de la navegación. showPage ya comprueba los informes cuando corresponde.
 window.addEventListener("hashchange", showPage);
 showPage();
@@ -252,6 +645,66 @@ for (const control of glassButtons) {
   control.addEventListener("pointercancel", resetReflection);
 }
 
+// Dynamic Island: reflects actual download requests without claiming the browser saved the file.
+const downloadIsland = (() => {
+  const node = document.querySelector("#download-island");
+  const title = document.querySelector("#download-island-title");
+  const name = document.querySelector("#download-island-name");
+  let sequence = 0, timer = 0, hideTimer = 0, startedAt = 0;
+  function fileLabel(link) {
+    const card = link.closest(".certificate-card");
+    if (card) return card.querySelector("h2").textContent.trim();
+    if (link.id === "certificate-download-pdf") return document.querySelector("#certificate-title").textContent.trim();
+    if (link.id === "download-cv") return "Hoja de vida · Ronal Figueroa";
+    if (link.matches(".experience-download")) return "Certificación laboral · El Peñol";
+    const file = link.download || "Documento PDF";
+    return file.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ");
+  }
+  function start(link) {
+    if (!node) return 0;
+    const token = ++sequence;
+    clearTimeout(timer);
+    clearTimeout(hideTimer);
+    startedAt = performance.now();
+    node.classList.remove("is-closing");
+    node.hidden = false;
+    node.dataset.state = "loading";
+    title.textContent = "Preparando descarga";
+    name.textContent = fileLabel(link);
+    return token;
+  }
+  function finish(token, ok) {
+    if (!node || !token || token !== sequence) return;
+    clearTimeout(timer);
+    const delay = reducedMotion.matches ? 0 : Math.max(0, 550 - (performance.now() - startedAt));
+    timer = setTimeout(() => {
+      if (token !== sequence) return;
+      node.dataset.state = ok ? "started" : "error";
+      title.textContent = ok ? "Descarga iniciada" : "No se pudo descargar";
+      timer = setTimeout(() => {
+        if (token !== sequence) return;
+        node.classList.add("is-closing");
+        hideTimer = setTimeout(() => {
+          if (token === sequence) { node.hidden = true; node.dataset.state = "idle"; }
+        }, reducedMotion.matches ? 0 : 240);
+      }, ok ? 3200 : 4500);
+    }, delay);
+  }
+  return { start, finish };
+})();
+
+// Native same-origin PDF downloads (including the Sling gesture's synthetic click).
+// Preserve native browser behavior on iOS and Android; saving completion is not observable.
+document.addEventListener("click", (event) => {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const link = event.target instanceof Element ? event.target.closest("a[download][href]") : null;
+  if (!link || link.hidden || link.matches(".report-download-link") || link.getAttribute("aria-disabled") === "true") return;
+  const url = new URL(link.href, location.href);
+  if (url.origin !== location.origin || !url.pathname.toLowerCase().endsWith(".pdf")) return;
+  const token = downloadIsland.start(link);
+  downloadIsland.finish(token, true);
+});
+
 // Descarga de informes sin salir del portafolio, incluida la vista HTMLPreview.
 document.addEventListener("click", async (event) => {
   const link =
@@ -274,6 +727,7 @@ document.addEventListener("click", async (event) => {
   const status = link.parentElement.querySelector(".download-status");
   link.setAttribute("aria-busy", "true");
   status.textContent = "Preparando descarga…";
+  const islandToken = downloadIsland.start(link);
   try {
     // Sirve los informes desde el despliegue y conserva la URL autorizada para HTMLPreview.
     const preview = location.origin === "https://htmlpreview.github.io";
@@ -299,8 +753,10 @@ document.addEventListener("click", async (event) => {
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     status.textContent = "Descarga iniciada.";
+    downloadIsland.finish(islandToken, true);
   } catch {
     status.textContent = "No se pudo descargar el informe. Inténtalo de nuevo.";
+    downloadIsland.finish(islandToken, false);
   } finally {
     link.removeAttribute("aria-busy");
   }
@@ -454,6 +910,7 @@ for (const link of document.querySelectorAll("#proyectos .project-button")) {
 function initProjectCrosshair() {
   const page = document.querySelector("#proyectos");
   if (!page) return;
+  const mobile = window.matchMedia("(pointer: coarse), (hover: none) and (any-pointer: coarse)");
   const layer = document.createElement("div");
   layer.className = "project-crosshair";
   layer.setAttribute("aria-hidden", "true");
@@ -463,56 +920,86 @@ function initProjectCrosshair() {
   vertical.className = "project-crosshair-y";
   layer.append(horizontal, vertical);
   page.prepend(layer);
-  let x = 0;
-  let y = 0;
-  let targetX = 0;
-  let targetY = 0;
-  let frame = 0;
-  let visible = false;
+  let x = 0, y = 0, targetX = 0, targetY = 0, frame = 0;
+  let visible = false, touching = false, lastTouch = 0;
 
   function draw() {
     horizontal.style.transform = "translateY(" + y + "px)";
     vertical.style.transform = "translateX(" + x + "px)";
   }
-
-  function tick() {
-    x += (targetX - x) * 0.18;
-    y += (targetY - y) * 0.18;
-    draw();
-    if (visible && Math.abs(targetX - x) + Math.abs(targetY - y) > 0.3) {
-      frame = requestAnimationFrame(tick);
-    } else {
-      frame = 0;
-    }
+  function allowed() {
+    return !page.hidden && !document.hidden && !reducedMotion.matches;
   }
-
   function hide() {
     visible = false;
+    touching = false;
     layer.classList.remove("is-visible");
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
   }
-
-  page.addEventListener("pointermove", (event) => {
-    if (event.pointerType !== "mouse" || reducedMotion.matches || page.hidden) {
-      hide();
-      return;
+  function show() {
+    if (visible) return;
+    x = targetX;
+    y = targetY;
+    visible = true;
+    layer.classList.add("is-visible");
+    draw();
+  }
+  function tick(now) {
+    frame = 0;
+    if (!allowed()) return hide();
+    if (mobile.matches && !touching && now - lastTouch > 400) {
+      const b = page.getBoundingClientRect();
+      const top = Math.max(0, -b.top);
+      const bottom = Math.min(b.height, window.innerHeight - b.top);
+      if (bottom > top && b.width > 0) {
+        targetX = b.width * (.5 + .43 * Math.sin(now / 2400));
+        targetY = top + (bottom - top) * (.5 + .42 * Math.sin(now / 3100));
+        show();
+      } else {
+        visible = false;
+        layer.classList.remove("is-visible");
+      }
     }
+    if (visible) {
+      x += (targetX - x) * .18;
+      y += (targetY - y) * .18;
+      draw();
+    }
+    if (mobile.matches || (visible && Math.abs(targetX - x) + Math.abs(targetY - y) > .3)) {
+      frame = requestAnimationFrame(tick);
+    }
+  }
+  function schedule() {
+    if (!allowed()) return hide();
+    if (mobile.matches && !frame) frame = requestAnimationFrame(tick);
+  }
+  function track(event) {
+    if (!allowed()) return;
+    const touch = event.pointerType === "touch" || event.pointerType === "pen";
+    if (touch && !mobile.matches) return;
+    if (!touch && event.pointerType !== "mouse") return;
+    if (touch && event.type === "pointermove" && !touching) return;
+    if (touch) { touching = true; lastTouch = performance.now(); }
     const bounds = page.getBoundingClientRect();
     targetX = Math.max(0, Math.min(bounds.width, event.clientX - bounds.left));
     targetY = Math.max(0, Math.min(bounds.height, event.clientY - bounds.top));
-    if (!visible) {
-      x = targetX;
-      y = targetY;
-      draw();
-      visible = true;
-      layer.classList.add("is-visible");
-    }
+    show();
     if (!frame) frame = requestAnimationFrame(tick);
-  });
-  page.addEventListener("pointerleave", hide);
-  window.addEventListener("hashchange", hide);
-  reducedMotion.addEventListener("change", hide);
+  }
+  function release() { touching = false; lastTouch = performance.now(); schedule(); }
+  page.addEventListener("pointermove", track, { passive: true });
+  page.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "mouse") track(event);
+  }, { passive: true });
+  page.addEventListener("pointerleave", () => { if (mobile.matches) release(); else hide(); });
+  window.addEventListener("pointerup", release, { passive: true });
+  window.addEventListener("pointercancel", release, { passive: true });
+  window.addEventListener("hashchange", () => { hide(); schedule(); });
+  document.addEventListener("visibilitychange", () => { hide(); schedule(); });
+  reducedMotion.addEventListener("change", () => { hide(); schedule(); });
+  mobile.addEventListener("change", () => { hide(); schedule(); });
+  schedule();
 }
 initProjectCrosshair();
 
@@ -685,7 +1172,7 @@ function initHomeGlobe() {
       if(continents.some(p=>inside(lon,lat,p))) dots.push([lon*rad,lat*rad]);
     }
   }
-  let size=0, frame=0, angle=74*rad, last=0, visible=false;
+  let size=0, frame=0, angle=74*rad, last=0;
   function resize(){
     const box=canvas.getBoundingClientRect();
     if(!box.width)return;
@@ -698,12 +1185,13 @@ function initHomeGlobe() {
   function draw(){
     if(!size)return;
     const mid=size/2,r=size*.43;
+    const light = document.documentElement.dataset.theme === "light";
     ctx.clearRect(0,0,size,size);
     const halo=ctx.createRadialGradient(mid,mid,r*.87,mid,mid,r*1.16);
     halo.addColorStop(0,"#74cdb300");halo.addColorStop(.55,"#75d5b42c");halo.addColorStop(1,"#75d5b400");
     ctx.fillStyle=halo;ctx.fillRect(0,0,size,size);
     const ocean=ctx.createRadialGradient(mid-r*.35,mid-r*.4,r*.05,mid,mid,r);
-    ocean.addColorStop(0,"#376b5f");ocean.addColorStop(.7,"#142f2a");ocean.addColorStop(1,"#091c19");
+    ocean.addColorStop(0,light?"#f8fff9":"#376b5f");ocean.addColorStop(.7,light?"#c3e2d4":"#142f2a");ocean.addColorStop(1,light?"#8cbda9":"#091c19");
     ctx.beginPath();ctx.arc(mid,mid,r,0,Math.PI*2);ctx.fillStyle=ocean;ctx.fill();
     const tilt=.18;
     function project(lon,lat){
@@ -713,33 +1201,57 @@ function initHomeGlobe() {
     for(const [lon,lat] of dots){
       const [x,y,z]=project(lon,lat);
       if(z<=0)continue;
-      ctx.fillStyle="rgba(150,232,199,"+(.18+.72*z)+")";
+      ctx.fillStyle=(light?"rgba(22,105,80,":"rgba(150,232,199,") + (.18+.72*z)+")";
       ctx.beginPath();ctx.arc(x,y,Math.max(.55,size*.0021),0,Math.PI*2);ctx.fill();
     }
-    ctx.strokeStyle="#9ee3ce66";ctx.lineWidth=1;ctx.beginPath();ctx.arc(mid,mid,r,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle=light?"#438d7966":"#9ee3ce66";ctx.lineWidth=1;ctx.beginPath();ctx.arc(mid,mid,r,0,Math.PI*2);ctx.stroke();
     const [x,y,z]=project(-77.28*rad,1.21*rad);
     if(z>0){
       ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fillStyle="#b9ffe54a";ctx.fill();
-      ctx.beginPath();ctx.arc(x,y,3.2,0,Math.PI*2);ctx.fillStyle="#f0fff7";ctx.fill();
+      ctx.beginPath();ctx.arc(x,y,3.2,0,Math.PI*2);ctx.fillStyle=light?"#126e51":"#f0fff7";ctx.fill();
     }
   }
-  function tick(now){
-    frame=0;
-    if(!visible||hero.hidden||document.hidden||reducedMotion.matches){last=0;return;}
-    if(last)angle+=Math.min(now-last,50)*.00011;
-    last=now;draw();frame=requestAnimationFrame(tick);
+  const mobileGlobe = window.matchMedia("(pointer: coarse), (hover: none) and (any-pointer: coarse)");
+  function canAnimate() {
+    if (hero.hidden || document.hidden || reducedMotion.matches) return false;
+    const b = hero.getBoundingClientRect();
+    return b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < window.innerHeight;
   }
-  function sync(){
-    if(frame)cancelAnimationFrame(frame);frame=0;last=0;
-    if(!hero.hidden){resize();if(visible&&!document.hidden&&!reducedMotion.matches)frame=requestAnimationFrame(tick);}
+  function tick(now) {
+    frame = 0;
+    if (!canAnimate()) { last = 0; return; }
+    if (!size) resize();
+    if (last) angle = (angle + Math.min(now - last, 180) * (mobileGlobe.matches ? .00038 : .00011)) % (2 * Math.PI);
+    last = now;
+    draw();
+    frame = requestAnimationFrame(tick);
   }
-  const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync();});
-  observer.observe(hero);
-  new ResizeObserver(resize).observe(canvas);
-  window.addEventListener("hashchange",sync);
-  document.addEventListener("visibilitychange",sync);
-  reducedMotion.addEventListener("change",sync);
+  function sync() {
+    if (!canAnimate()) {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      last = 0;
+      return;
+    }
+    if (!size) resize();
+    if (!frame) { last = 0; frame = requestAnimationFrame(tick); }
+  }
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(sync).observe(hero);
+  }
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(() => { resize(); sync(); }).observe(canvas);
+  }
+  window.addEventListener("resize", () => { resize(); sync(); }, { passive: true });
+  window.addEventListener("scroll", sync, { passive: true });
+  window.addEventListener("pageshow", sync);
+  window.addEventListener("hashchange", () => { if (!hero.hidden) resize(); sync(); });
+  document.addEventListener("visibilitychange", sync);
+  document.addEventListener("portfolio-theme-change", draw);
+  reducedMotion.addEventListener("change", sync);
+  mobileGlobe.addEventListener("change", sync);
   resize();
+  sync();
 }
 initHomeGlobe();
 
@@ -779,3 +1291,67 @@ function initHeroTextHover() {
   fine.addEventListener("change", reset);
 }
 initHeroTextHover();
+
+// Compare Slider: local theme selector, native range for touch and keyboard.
+function initThemeCompare() {
+  const root = document.documentElement;
+  const control = document.querySelector(".theme-switch");
+  const range = document.querySelector("#theme-compare-range");
+  if (!control || !range) return;
+  const moon = control.querySelector(".theme-moon");
+  const sun = control.querySelector(".theme-sun");
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const track = control.querySelector(".theme-compare");
+  let transition = null;
+  let dragging = false;
+  function position(value) {
+    range.value = String(value);
+    track.style.setProperty("--theme-split", value + "%");
+    range.setAttribute("aria-valuetext", value >= 50 ? "Claro" : "Oscuro");
+  }
+  function apply(theme) {
+    root.dataset.theme = theme;
+    position(theme === "light" ? 78 : 22);
+    moon.setAttribute("aria-pressed", String(theme === "dark"));
+    sun.setAttribute("aria-pressed", String(theme === "light"));
+    if (meta) meta.content = theme === "light" ? "#eff7f2" : "#102621";
+    try { localStorage.setItem("ronal-theme", theme); } catch {}
+    document.dispatchEvent(new Event("portfolio-theme-change"));
+  }
+  function choose(theme) {
+    if (root.dataset.theme === theme) { apply(theme); return; }
+    if (transition) { transition.skipTransition(); transition = null; }
+    if (!reducedMotion.matches && typeof document.startViewTransition === "function") {
+      root.classList.toggle("theme-wipe-light", theme === "light");
+      root.classList.toggle("theme-wipe-dark", theme === "dark");
+      const current = document.startViewTransition(() => apply(theme));
+      transition = current;
+      current.finished.catch(() => {}).finally(() => {
+        if (transition === current) {
+          transition = null;
+          root.classList.remove("theme-wipe-light", "theme-wipe-dark");
+        }
+      });
+    } else { apply(theme); }
+  }
+  range.addEventListener("pointerdown", () => { dragging = true; track.classList.add("is-dragging"); });
+  range.addEventListener("input", () => { position(Number(range.value)); });
+  function finish() {
+    if (!dragging) return;
+    dragging = false;
+    track.classList.remove("is-dragging");
+    choose(Number(range.value) >= 50 ? "light" : "dark");
+  }
+  range.addEventListener("change", () => { if (dragging) finish(); else choose(Number(range.value) >= 50 ? "light" : "dark"); });
+  window.addEventListener("pointerup", finish);
+  window.addEventListener("pointercancel", () => { dragging = false; track.classList.remove("is-dragging"); position(root.dataset.theme === "light" ? 78 : 22); });
+  range.addEventListener("keydown", event => {
+    if (!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"," ","Enter"].includes(event.key)) return;
+    event.preventDefault();
+    choose(["ArrowLeft","ArrowDown","Home"].includes(event.key) ? "dark" : ["ArrowRight","ArrowUp","End"].includes(event.key) ? "light" : root.dataset.theme === "light" ? "dark" : "light");
+  });
+  moon.addEventListener("click", () => choose("dark"));
+  sun.addEventListener("click", () => choose("light"));
+  apply(root.dataset.theme === "light" ? "light" : "dark");
+}
+initThemeCompare();

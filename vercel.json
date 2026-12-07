@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "node scripts/assemble-cybershield-report.cjs",
+  "buildCommand": "node scripts/assemble-cybershield-report.cjs && node scripts/assemble-certificates.cjs",
   "installCommand": "",
   "outputDirectory": "public",
   "headers": [
