@@ -1122,12 +1122,13 @@ function initHomeGlobe() {
   function draw(){
     if(!size)return;
     const mid=size/2,r=size*.43;
+    const light = document.documentElement.dataset.theme === "light";
     ctx.clearRect(0,0,size,size);
     const halo=ctx.createRadialGradient(mid,mid,r*.87,mid,mid,r*1.16);
     halo.addColorStop(0,"#74cdb300");halo.addColorStop(.55,"#75d5b42c");halo.addColorStop(1,"#75d5b400");
     ctx.fillStyle=halo;ctx.fillRect(0,0,size,size);
     const ocean=ctx.createRadialGradient(mid-r*.35,mid-r*.4,r*.05,mid,mid,r);
-    ocean.addColorStop(0,"#376b5f");ocean.addColorStop(.7,"#142f2a");ocean.addColorStop(1,"#091c19");
+    ocean.addColorStop(0,light?"#f8fff9":"#376b5f");ocean.addColorStop(.7,light?"#c3e2d4":"#142f2a");ocean.addColorStop(1,light?"#8cbda9":"#091c19");
     ctx.beginPath();ctx.arc(mid,mid,r,0,Math.PI*2);ctx.fillStyle=ocean;ctx.fill();
     const tilt=.18;
     function project(lon,lat){
@@ -1137,14 +1138,14 @@ function initHomeGlobe() {
     for(const [lon,lat] of dots){
       const [x,y,z]=project(lon,lat);
       if(z<=0)continue;
-      ctx.fillStyle="rgba(150,232,199,"+(.18+.72*z)+")";
+      ctx.fillStyle=(light?"rgba(22,105,80,":"rgba(150,232,199,") + (.18+.72*z)+")";
       ctx.beginPath();ctx.arc(x,y,Math.max(.55,size*.0021),0,Math.PI*2);ctx.fill();
     }
-    ctx.strokeStyle="#9ee3ce66";ctx.lineWidth=1;ctx.beginPath();ctx.arc(mid,mid,r,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle=light?"#438d7966":"#9ee3ce66";ctx.lineWidth=1;ctx.beginPath();ctx.arc(mid,mid,r,0,Math.PI*2);ctx.stroke();
     const [x,y,z]=project(-77.28*rad,1.21*rad);
     if(z>0){
       ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fillStyle="#b9ffe54a";ctx.fill();
-      ctx.beginPath();ctx.arc(x,y,3.2,0,Math.PI*2);ctx.fillStyle="#f0fff7";ctx.fill();
+      ctx.beginPath();ctx.arc(x,y,3.2,0,Math.PI*2);ctx.fillStyle=light?"#126e51":"#f0fff7";ctx.fill();
     }
   }
   const mobileGlobe = window.matchMedia("(pointer: coarse), (hover: none) and (any-pointer: coarse)");
@@ -1183,6 +1184,7 @@ function initHomeGlobe() {
   window.addEventListener("pageshow", sync);
   window.addEventListener("hashchange", () => { if (!hero.hidden) resize(); sync(); });
   document.addEventListener("visibilitychange", sync);
+  document.addEventListener("portfolio-theme-change", draw);
   reducedMotion.addEventListener("change", sync);
   mobileGlobe.addEventListener("change", sync);
   resize();
@@ -1226,3 +1228,67 @@ function initHeroTextHover() {
   fine.addEventListener("change", reset);
 }
 initHeroTextHover();
+
+// Compare Slider: local theme selector, native range for touch and keyboard.
+function initThemeCompare() {
+  const root = document.documentElement;
+  const control = document.querySelector(".theme-switch");
+  const range = document.querySelector("#theme-compare-range");
+  if (!control || !range) return;
+  const moon = control.querySelector(".theme-moon");
+  const sun = control.querySelector(".theme-sun");
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const track = control.querySelector(".theme-compare");
+  let transition = null;
+  let dragging = false;
+  function position(value) {
+    range.value = String(value);
+    track.style.setProperty("--theme-split", value + "%");
+    range.setAttribute("aria-valuetext", value >= 50 ? "Claro" : "Oscuro");
+  }
+  function apply(theme) {
+    root.dataset.theme = theme;
+    position(theme === "light" ? 78 : 22);
+    moon.setAttribute("aria-pressed", String(theme === "dark"));
+    sun.setAttribute("aria-pressed", String(theme === "light"));
+    if (meta) meta.content = theme === "light" ? "#eff7f2" : "#102621";
+    try { localStorage.setItem("ronal-theme", theme); } catch {}
+    document.dispatchEvent(new Event("portfolio-theme-change"));
+  }
+  function choose(theme) {
+    if (root.dataset.theme === theme) { apply(theme); return; }
+    if (transition) { transition.skipTransition(); transition = null; }
+    if (!reducedMotion.matches && typeof document.startViewTransition === "function") {
+      root.classList.toggle("theme-wipe-light", theme === "light");
+      root.classList.toggle("theme-wipe-dark", theme === "dark");
+      const current = document.startViewTransition(() => apply(theme));
+      transition = current;
+      current.finished.catch(() => {}).finally(() => {
+        if (transition === current) {
+          transition = null;
+          root.classList.remove("theme-wipe-light", "theme-wipe-dark");
+        }
+      });
+    } else { apply(theme); }
+  }
+  range.addEventListener("pointerdown", () => { dragging = true; track.classList.add("is-dragging"); });
+  range.addEventListener("input", () => { position(Number(range.value)); });
+  function finish() {
+    if (!dragging) return;
+    dragging = false;
+    track.classList.remove("is-dragging");
+    choose(Number(range.value) >= 50 ? "light" : "dark");
+  }
+  range.addEventListener("change", () => { if (dragging) finish(); else choose(Number(range.value) >= 50 ? "light" : "dark"); });
+  window.addEventListener("pointerup", finish);
+  window.addEventListener("pointercancel", () => { dragging = false; track.classList.remove("is-dragging"); position(root.dataset.theme === "light" ? 78 : 22); });
+  range.addEventListener("keydown", event => {
+    if (!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"," ","Enter"].includes(event.key)) return;
+    event.preventDefault();
+    choose(["ArrowLeft","ArrowDown","Home"].includes(event.key) ? "dark" : ["ArrowRight","ArrowUp","End"].includes(event.key) ? "light" : root.dataset.theme === "light" ? "dark" : "light");
+  });
+  moon.addEventListener("click", () => choose("dark"));
+  sun.addEventListener("click", () => choose("light"));
+  apply(root.dataset.theme === "light" ? "light" : "dark");
+}
+initThemeCompare();
