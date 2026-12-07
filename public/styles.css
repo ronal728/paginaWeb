@@ -2829,3 +2829,59 @@ img, iframe, video { max-width: 100%; }
   .certificate-detail-actions .certificate-icon-glass,
   .certificate-detail-actions .certificate-button-icon { transition: none; }
 }
+
+
+/* Sling Button: tirador elástico de descarga, sin dependencias externas. */
+#certificate-download-pdf .certificate-sling-seat {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #326e5d;
+  box-shadow: inset 0 2px 6px #102c2499;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  z-index: 7;
+  cursor: grab;
+}
+#certificate-download-pdf .certificate-sling-pad {
+  position: relative;
+  z-index: 2;
+  transform: translate(var(--sling-x, 0px), var(--sling-y, 0px));
+  transition: none;
+}
+#certificate-download-pdf .certificate-sling-seat.sling-dragging { cursor: grabbing; }
+#certificate-download-pdf .certificate-sling-seat.sling-dragging .certificate-sling-pad {
+  transform: translate(var(--sling-x, 0px), var(--sling-y, 0px));
+}
+#certificate-download-pdf:has(.sling-dragging) { transform: none; z-index: 10; }
+.certificate-sling-band {
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  overflow: visible;
+  opacity: 0;
+}
+.sling-dragging .certificate-sling-band { opacity: 1; }
+.certificate-sling-band line { stroke: #9bdbc7; stroke-width: 3; stroke-linecap: round; }
+.sling-loaded .certificate-sling-band line { stroke: #e9fff5; filter: drop-shadow(0 0 3px #67ffc5); }
+.certificate-sling-meter { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); pointer-events: none; transform: rotate(-90deg); opacity: 0; }
+.sling-dragging .certificate-sling-meter { opacity: 1; }
+.certificate-sling-meter circle { fill: none; stroke: #d9fff1; stroke-width: 2; stroke-dasharray: 100; stroke-dashoffset: 100; stroke-linecap: round; }
+.sling-loaded .certificate-sling-meter circle { filter: drop-shadow(0 0 2px #4dffbe); }
+.certificate-sling-particles { position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: 4; }
+.certificate-sling-particle { position: absolute; width: 5px; height: 5px; background: #cbffeb; border-radius: 50%; box-shadow: 0 0 6px #79ffbd; }
+@media (max-width: 650px) {
+  #certificate-download-pdf .certificate-sling-seat { width: 27px; height: 27px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #certificate-download-pdf .certificate-sling-seat { touch-action: auto; }
+}

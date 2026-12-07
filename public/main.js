@@ -253,6 +253,106 @@ function initCertificateFiles() {
 }
 initCertificateFiles();
 
+// Sling Button: native pointer gesture on the certificate download icon.
+function initCertificateSling() {
+  const link = document.querySelector("#certificate-download-pdf");
+  if (!link) return;
+  const seat = link.querySelector(".certificate-sling-seat");
+  const pad = seat.querySelector(".certificate-sling-pad");
+  const band = seat.querySelector("line");
+  const meter = seat.querySelector(".certificate-sling-meter circle");
+  const particles = seat.querySelector(".certificate-sling-particles");
+  let drag = null, ignoreClickUntil = 0, sending = false, spring = null;
+  const threshold = 42, limit = 88;
+  function available() { return !link.hidden && link.hasAttribute("href"); }
+  function paint(x, y) {
+    const length = Math.hypot(x, y);
+    pad.style.setProperty("--sling-x", x + "px");
+    pad.style.setProperty("--sling-y", y + "px");
+    band.setAttribute("x2", String(x));
+    band.setAttribute("y2", String(y));
+    meter.style.strokeDashoffset = String(100 - Math.min(1, length / threshold) * 100);
+    seat.classList.toggle("sling-loaded", length >= threshold);
+  }
+  function reset(x = 0, y = 0, launched = false) {
+    seat.classList.remove("sling-dragging", "sling-loaded");
+    paint(0, 0);
+    if (spring) spring.cancel();
+    if (!reducedMotion.matches && pad.animate && (x || y)) {
+      const factor = launched ? -.34 : -.12;
+      spring = pad.animate([
+        { transform: "translate(" + x + "px," + y + "px)" },
+        { transform: "translate(" + x * factor + "px," + y * factor + "px)" },
+        { transform: "translate(0,0)" }
+      ], { duration: 430, easing: "cubic-bezier(.22,.8,.25,1)" });
+    }
+  }
+  function burst(x, y) {
+    if (reducedMotion.matches || !particles.animate) return;
+    const angle = Math.atan2(-y, -x);
+    for (let i = 0; i < 10; i++) {
+      const dot = document.createElement("span");
+      dot.className = "certificate-sling-particle";
+      particles.append(dot);
+      const a = angle + (i - 4.5) * .15;
+      const reach = 35 + (i % 4) * 12;
+      const animation = dot.animate([
+        { transform: "translate(0,0) scale(1)", opacity: 1 },
+        { transform: "translate(" + Math.cos(a)*reach + "px," + Math.sin(a)*reach + "px) scale(.15)", opacity: 0 }
+      ], { duration: 380 + (i % 3)*70, easing: "ease-out" });
+      animation.onfinish = () => dot.remove();
+      animation.oncancel = () => dot.remove();
+    }
+  }
+  seat.addEventListener("pointerdown", (event) => {
+    if (!available() || reducedMotion.matches || !event.isPrimary || event.button !== 0) return;
+    if (spring) spring.cancel();
+    drag = { id: event.pointerId, startX: event.clientX, startY: event.clientY, x: 0, y: 0, moved: false };
+    seat.classList.add("sling-dragging");
+    try { seat.setPointerCapture(event.pointerId); } catch {}
+  });
+  seat.addEventListener("pointermove", (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    let x = event.clientX - drag.startX, y = event.clientY - drag.startY;
+    const distance = Math.hypot(x,y);
+    if (distance > 6) drag.moved = true;
+    const scale = Math.min(1, limit / Math.max(1, distance));
+    drag.x = x * scale;
+    drag.y = y * scale;
+    paint(drag.x, drag.y);
+  });
+  function release(event, canceled) {
+    if (!drag || event.pointerId !== drag.id) return;
+    const state = drag;
+    drag = null;
+    const armed = !canceled && Math.hypot(state.x,state.y) >= threshold && available();
+    if (state.moved || canceled) ignoreClickUntil = performance.now() + 500;
+    reset(state.x,state.y,armed);
+    if (armed) {
+      burst(state.x,state.y);
+      // Keep the download in the synchronous user gesture; suppress the duplicate native click.
+      sending = true;
+      link.click();
+      sending = false;
+    }
+  }
+  seat.addEventListener("pointerup", (event) => release(event,false));
+  seat.addEventListener("pointercancel", (event) => release(event,true));
+  seat.addEventListener("lostpointercapture", (event) => release(event,true));
+  link.addEventListener("dragstart", (event) => event.preventDefault());
+  link.addEventListener("click", (event) => {
+    if (!sending && event.detail !== 0 && performance.now() < ignoreClickUntil) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+  link.addEventListener("keydown", (event) => {
+    if (event.key === " " && available()) { event.preventDefault(); if (!event.repeat) link.click(); }
+  });
+  window.addEventListener("hashchange", () => { drag = null; ignoreClickUntil = 0; reset(); });
+}
+initCertificateSling();
+
 function initCertificateCarousel() {
   const page = document.querySelector("#certificados");
   const track = page?.querySelector(".certificate-track");
