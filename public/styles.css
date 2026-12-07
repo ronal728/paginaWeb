@@ -1974,33 +1974,33 @@ main {
 
 
 /* Gestión Digital: composición compacta, imagen centrada y texto en la otra mitad. */
-[data-page="detalle"]:has(#detail-body[data-project="gestion-digital"]) {
+[data-page="detalle"][data-project="gestion-digital"] {
   padding-block: 16px 20px;
 }
-[data-page="detalle"]:has(#detail-body[data-project="gestion-digital"]) #detail-title {
+[data-page="detalle"][data-project="gestion-digital"] #detail-title {
   font-size: clamp(2rem, 4.2vw, 3.75rem);
   text-align: center;
   margin: 5px 0;
 }
-[data-page="detalle"]:has(#detail-body[data-project="gestion-digital"]) #detail-category {
+[data-page="detalle"][data-project="gestion-digital"] #detail-category {
   text-align: center;
 }
-[data-page="detalle"]:has(#detail-body[data-project="gestion-digital"]) #detail-summary {
+[data-page="detalle"][data-project="gestion-digital"] #detail-summary {
   margin: 6px auto 12px;
   text-align: center;
   font-size: 1rem;
 }
-.detail-layout:has(#detail-body[data-project="gestion-digital"]) {
+.detail-layout[data-project="gestion-digital"] {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
   align-items: center;
   gap: clamp(18px, 3vw, 38px);
   margin-top: 12px;
 }
-.detail-layout:has(#detail-body[data-project="gestion-digital"]) #detail-visual {
+.detail-layout[data-project="gestion-digital"] #detail-visual {
   display: grid;
   place-items: center;
 }
-.detail-layout:has(#detail-body[data-project="gestion-digital"]) #detail-visual img {
+.detail-layout[data-project="gestion-digital"] #detail-visual img {
   width: auto;
   height: auto;
   max-width: 100%;
@@ -2035,11 +2035,11 @@ main {
   white-space: normal;
 }
 @media (max-width: 760px) {
-  .detail-layout:has(#detail-body[data-project="gestion-digital"]) {
+  .detail-layout[data-project="gestion-digital"] {
     grid-template-columns: 1fr;
     gap: 14px;
   }
-  .detail-layout:has(#detail-body[data-project="gestion-digital"]) #detail-visual img {
+  .detail-layout[data-project="gestion-digital"] #detail-visual img {
     max-height: 220px;
   }
   #detail-body[data-project="gestion-digital"] {
@@ -2050,14 +2050,14 @@ main {
 
 
 /* Gestión Digital: presentación central inspirada en Ciberseguridad, sin carrusel ficticio. */
-.detail-layout:has(#detail-body[data-project="gestion-digital"]) {
+.detail-layout[data-project="gestion-digital"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   max-width: 1040px;
   margin-inline: auto;
 }
-.detail-layout:has(#detail-body[data-project="gestion-digital"]) #detail-visual {
+.detail-layout[data-project="gestion-digital"] #detail-visual {
   width: min(100%, 280px);
   height: clamp(180px, 29vh, 275px);
   margin-inline: auto;
@@ -2067,7 +2067,7 @@ main {
   background: radial-gradient(ellipse at center, #20443a, #102923 80%);
   box-shadow: 0 0 24px #91e9d75c;
 }
-.detail-layout:has(#detail-body[data-project="gestion-digital"]) #detail-visual img {
+.detail-layout[data-project="gestion-digital"] #detail-visual img {
   width: 100%;
   height: 100%;
   max-height: none;
@@ -2112,12 +2112,12 @@ main {
 @media (max-width: 760px) {
   #detail-body[data-project="gestion-digital"] dl { display: block; }
   #detail-body[data-project="gestion-digital"] dt { margin-top: 10px; }
-  .detail-layout:has(#detail-body[data-project="gestion-digital"]) #detail-visual { height: 220px; }
+  .detail-layout[data-project="gestion-digital"] #detail-visual { height: 220px; }
 }
 
 
 /* Gestión Digital: título protagonista centrado y lectura natural en dos columnas. */
-[data-page="detalle"]:has(#detail-body[data-project="gestion-digital"]) #detail-title {
+[data-page="detalle"][data-project="gestion-digital"] #detail-title {
   font-size: clamp(2.5rem, 5.8vw, 5rem);
   text-align: center;
   margin-inline: auto;
@@ -2132,7 +2132,7 @@ main {
 #detail-body[data-project="gestion-digital"] dd { padding-inline: 0; }
 
 /* Gestión Digital: infografía compacta con halo luminoso, sin recortes. */
-.detail-layout:has(#detail-body[data-project="gestion-digital"]) #detail-visual {
+.detail-layout[data-project="gestion-digital"] #detail-visual {
   width: min(100%, 365px);
   height: auto;
   aspect-ratio: auto;
@@ -2140,14 +2140,14 @@ main {
   border-radius: 18px;
   box-shadow: 0 0 12px #91e9d76b, 0 0 30px #75d5b447, 0 0 48px #75d5b421;
 }
-.detail-layout:has(#detail-body[data-project="gestion-digital"]) #detail-visual img {
+.detail-layout[data-project="gestion-digital"] #detail-visual img {
   width: 100%;
   height: auto;
   max-height: none;
   object-fit: contain;
 }
 @media (max-width: 760px) {
-  .detail-layout:has(#detail-body[data-project="gestion-digital"]) #detail-visual {
+  .detail-layout[data-project="gestion-digital"] #detail-visual {
     width: min(100%, 320px);
     height: auto;
   }
@@ -2155,7 +2155,7 @@ main {
 
 
 /* Destello que recorre todo el contorno de la infografía municipal. */
-.detail-layout:has(#detail-body[data-project="gestion-digital"]) #detail-visual {
+.detail-layout[data-project="gestion-digital"] #detail-visual {
   position: relative;
   isolation: isolate;
 }
@@ -2174,7 +2174,7 @@ main {
 
 
 /* Tus Tareas Ya: movimiento 3D y reflejo en pantallas táctiles. */
-@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference), (hover: none) and (any-pointer: coarse) and (prefers-reduced-motion: no-preference) {
   .project-button[data-project="tus-tareas-ya"] .task-illustration .task-preview,
   #detail-visual .task-illustration .task-preview {
     transform-style: preserve-3d;
@@ -2206,7 +2206,7 @@ main {
 
 
 /* Text Hover Effect: destello automático y seguimiento táctil en móviles. */
-@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference), (hover: none) and (any-pointer: coarse) and (prefers-reduced-motion: no-preference) {
   [data-page="inicio"] #hero-title .hero-title-glow {
     display: block;
     opacity: .85;
@@ -2276,8 +2276,133 @@ main {
 
 
 /* Crosshair móvil: visible y animado sin bloquear el desplazamiento táctil. */
-@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference), (hover: none) and (any-pointer: coarse) and (prefers-reduced-motion: no-preference) {
   #proyectos .project-crosshair { display: block; }
   #proyectos .project-crosshair-x,
   #proyectos .project-crosshair-y { background: #b9e9d270; }
+}
+
+
+/* Diseño adaptable: móviles iOS/Android, tabletas y orientación horizontal. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+img, iframe, video { max-width: 100%; }
+:where(.shell, .hero-copy, .card-content, .detail-layout > *, .profile-layout > *, .contact > *, .footer-link-text) {
+  min-width: 0;
+}
+.star-border-track {
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+@media (max-width: 900px) {
+  .site-header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .shell {
+    max-width: calc(100% - max(12px, env(safe-area-inset-left, 0px)) - max(12px, env(safe-area-inset-right, 0px)));
+  }
+  .nav {
+    column-gap: clamp(6px, 2vw, 20px);
+  }
+  .detail-layout { grid-template-columns: minmax(0, 1fr); }
+  .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .contact { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .contact-links { max-width: 100%; }
+  .music-panel {
+    width: min(345px, calc(100vw - 36px));
+    max-height: calc(100vh - 95px);
+    max-height: calc(100dvh - 95px - env(safe-area-inset-bottom, 0px));
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 650px) {
+  :root { --shell: calc(100% - 32px); }
+  .nav {
+    width: calc(100% - 20px);
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: clamp(5px, 1.5vw, 10px);
+  }
+  .brand { max-width: 100%; white-space: nowrap; }
+  .monogram { flex-shrink: 0; }
+  .nav-links { gap: clamp(8px, 2vw, 14px); }
+  .nav :is(.nav-links a, .nav-contact) { min-height: 44px; }
+  .hero-layout {
+    min-height: 540px;
+    min-height: clamp(480px, calc(100svh - 68px), 720px);
+    padding-block: clamp(50px, 11svh, 100px) 92px;
+  }
+  [data-page="inicio"] #hero-title {
+    font-size: clamp(2.5rem, 12vw, 5.4rem);
+    line-height: .98;
+    margin-inline: auto;
+  }
+  .hero-lede { font-size: clamp(1rem, 4.3vw, 1.16rem); }
+  .hero-name { overflow-wrap: anywhere; font-size: clamp(.63rem, 2.6vw, .78rem); }
+  .hero-location { bottom: 12px; white-space: normal; justify-content: center; }
+  .hero-location span { flex-shrink: 0; }
+  .section-heading h1, .profile h1, .contact h1, .detail-page h1, .security-page h1 {
+    font-size: clamp(2rem, 9vw, 3.8rem);
+    overflow-wrap: anywhere;
+  }
+  .card-content h3, .project-featured .card-content h3 {
+    font-size: clamp(1.6rem, 7.5vw, 2.7rem);
+    overflow-wrap: anywhere;
+  }
+  #proyectos .project-button[data-project="tus-tareas-ya"] h3 {
+    font-size: clamp(1.7rem, 7.5vw, 2.8rem);
+  }
+  .task-illustration { min-width: 0; padding-inline: clamp(12px, 5vw, 24px); }
+  .task-preview { max-width: 100%; padding: clamp(14px, 5vw, 22px); }
+  #detail-visual .task-illustration { min-height: clamp(240px, 75vw, 340px); }
+  #detail-body, #detail-body dd, .security-project p { overflow-wrap: anywhere; }
+  .detail-page .detail-layout { gap: 22px; }
+  .detail-layout[data-project="gestion-digital"] { gap: 12px; }
+  .detail-layout[data-project="gestion-digital"] #detail-visual { width: min(100%, 320px); height: auto; }
+  .button, .project-link.button, .security-download .button, .experience-certificate .experience-download {
+    max-width: 100%;
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    gap: 10px;
+  }
+  .cards .card-arrow, .security-carousel-arrow { min-width: 44px; min-height: 44px; }
+  .security-carousel-stage, .security-carousel-stage.scroll-expand-ready {
+    max-width: 100%;
+    height: clamp(205px, 72vw, 330px);
+  }
+  .security-carousel-card { max-width: 58%; }
+  .security-carousel-card span:not(.star-border-track) { overflow-wrap: anywhere; }
+  .security-grid.carousel-ready { min-width: 0; }
+  .footer-links { max-width: 100%; }
+  .footer-contact { min-height: 44px; min-width: 0; }
+  .footer-link-text { overflow-wrap: anywhere; }
+  .footer-copyright { padding-inline: 0; text-align: center; }
+  .site-footer { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .music {
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  }
+  .music-panel { width: min(345px, calc(100vw - 28px - env(safe-area-inset-right, 0px) - env(safe-area-inset-left, 0px))); }
+  .music-toggle { min-height: 44px; }
+}
+@media (max-width: 360px) {
+  :root { --shell: calc(100% - 24px); }
+  .nav { grid-template-columns: 1fr auto; gap: 0 10px; padding-block: 4px; }
+  .nav .brand { grid-row: 1; grid-column: 1; }
+  .nav .nav-contact { grid-row: 1; grid-column: 2; }
+  .nav .nav-links { grid-row: 2; grid-column: 1 / -1; justify-content: center; gap: 22px; }
+  .nav .nav-links a { min-height: 44px; }
+  .task-preview strong { font-size: .95rem; }
+  .footer-links { flex-direction: column; align-items: flex-start; }
+}
+@media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) {
+  .hero-layout { min-height: 380px; padding-block: 32px 58px; }
+  [data-page="inicio"] #hero-title { font-size: clamp(2.6rem, 8vw, 4.5rem); }
+  .hero-lede { margin-bottom: 14px; }
+  .music-panel { max-height: calc(100dvh - 75px); }
 }

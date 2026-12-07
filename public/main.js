@@ -40,7 +40,7 @@ function showPage() {
   }
   let pageName = route;
   let title = "Ingeniería con propósito";
-  const category = Object.hasOwn(categories, route) ? categories[route] : undefined;
+  const category = Object.prototype.hasOwnProperty.call(categories, route) ? categories[route] : undefined;
   if (
     [
       "ciberseguridad",
@@ -82,6 +82,8 @@ function showPage() {
         project.querySelector(".card-content p").textContent;
       const detailBody = document.querySelector("#detail-body");
       detailBody.dataset.project = slug;
+      detailBody.closest(".detail-layout").dataset.project = slug;
+      detailBody.closest('[data-page="detalle"]').dataset.project = slug;
       detailBody.replaceChildren(project.querySelector("template").content.cloneNode(true));
       const visual = project.querySelector("img, .task-illustration").cloneNode(true);
       if (visual instanceof HTMLImageElement && visual.dataset.detailSrc) {
@@ -454,7 +456,7 @@ for (const link of document.querySelectorAll("#proyectos .project-button")) {
 function initProjectCrosshair() {
   const page = document.querySelector("#proyectos");
   if (!page) return;
-  const mobile = window.matchMedia("(hover: none) and (pointer: coarse)");
+  const mobile = window.matchMedia("(pointer: coarse), (hover: none) and (any-pointer: coarse)");
   const layer = document.createElement("div");
   layer.className = "project-crosshair";
   layer.setAttribute("aria-hidden", "true");
@@ -754,7 +756,7 @@ function initHomeGlobe() {
       ctx.beginPath();ctx.arc(x,y,3.2,0,Math.PI*2);ctx.fillStyle="#f0fff7";ctx.fill();
     }
   }
-  const mobileGlobe = window.matchMedia("(hover: none) and (pointer: coarse)");
+  const mobileGlobe = window.matchMedia("(pointer: coarse), (hover: none) and (any-pointer: coarse)");
   function canAnimate() {
     if (hero.hidden || document.hidden || reducedMotion.matches) return false;
     const b = hero.getBoundingClientRect();
