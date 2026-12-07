@@ -2273,3 +2273,11 @@ main {
     margin: 4px auto 0;
   }
 }
+
+
+/* Crosshair móvil: visible y animado sin bloquear el desplazamiento táctil. */
+@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  #proyectos .project-crosshair { display: block; }
+  #proyectos .project-crosshair-x,
+  #proyectos .project-crosshair-y { background: #b9e9d270; }
+}

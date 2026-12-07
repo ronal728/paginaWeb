@@ -454,6 +454,7 @@ for (const link of document.querySelectorAll("#proyectos .project-button")) {
 function initProjectCrosshair() {
   const page = document.querySelector("#proyectos");
   if (!page) return;
+  const mobile = window.matchMedia("(hover: none) and (pointer: coarse)");
   const layer = document.createElement("div");
   layer.className = "project-crosshair";
   layer.setAttribute("aria-hidden", "true");
@@ -463,56 +464,86 @@ function initProjectCrosshair() {
   vertical.className = "project-crosshair-y";
   layer.append(horizontal, vertical);
   page.prepend(layer);
-  let x = 0;
-  let y = 0;
-  let targetX = 0;
-  let targetY = 0;
-  let frame = 0;
-  let visible = false;
+  let x = 0, y = 0, targetX = 0, targetY = 0, frame = 0;
+  let visible = false, touching = false, lastTouch = 0;
 
   function draw() {
     horizontal.style.transform = "translateY(" + y + "px)";
     vertical.style.transform = "translateX(" + x + "px)";
   }
-
-  function tick() {
-    x += (targetX - x) * 0.18;
-    y += (targetY - y) * 0.18;
-    draw();
-    if (visible && Math.abs(targetX - x) + Math.abs(targetY - y) > 0.3) {
-      frame = requestAnimationFrame(tick);
-    } else {
-      frame = 0;
-    }
+  function allowed() {
+    return !page.hidden && !document.hidden && !reducedMotion.matches;
   }
-
   function hide() {
     visible = false;
+    touching = false;
     layer.classList.remove("is-visible");
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
   }
-
-  page.addEventListener("pointermove", (event) => {
-    if (event.pointerType !== "mouse" || reducedMotion.matches || page.hidden) {
-      hide();
-      return;
+  function show() {
+    if (visible) return;
+    x = targetX;
+    y = targetY;
+    visible = true;
+    layer.classList.add("is-visible");
+    draw();
+  }
+  function tick(now) {
+    frame = 0;
+    if (!allowed()) return hide();
+    if (mobile.matches && !touching && now - lastTouch > 400) {
+      const b = page.getBoundingClientRect();
+      const top = Math.max(0, -b.top);
+      const bottom = Math.min(b.height, window.innerHeight - b.top);
+      if (bottom > top && b.width > 0) {
+        targetX = b.width * (.5 + .43 * Math.sin(now / 2400));
+        targetY = top + (bottom - top) * (.5 + .42 * Math.sin(now / 3100));
+        show();
+      } else {
+        visible = false;
+        layer.classList.remove("is-visible");
+      }
     }
+    if (visible) {
+      x += (targetX - x) * .18;
+      y += (targetY - y) * .18;
+      draw();
+    }
+    if (mobile.matches || (visible && Math.abs(targetX - x) + Math.abs(targetY - y) > .3)) {
+      frame = requestAnimationFrame(tick);
+    }
+  }
+  function schedule() {
+    if (!allowed()) return hide();
+    if (mobile.matches && !frame) frame = requestAnimationFrame(tick);
+  }
+  function track(event) {
+    if (!allowed()) return;
+    const touch = event.pointerType === "touch" || event.pointerType === "pen";
+    if (touch && !mobile.matches) return;
+    if (!touch && event.pointerType !== "mouse") return;
+    if (touch && event.type === "pointermove" && !touching) return;
+    if (touch) { touching = true; lastTouch = performance.now(); }
     const bounds = page.getBoundingClientRect();
     targetX = Math.max(0, Math.min(bounds.width, event.clientX - bounds.left));
     targetY = Math.max(0, Math.min(bounds.height, event.clientY - bounds.top));
-    if (!visible) {
-      x = targetX;
-      y = targetY;
-      draw();
-      visible = true;
-      layer.classList.add("is-visible");
-    }
+    show();
     if (!frame) frame = requestAnimationFrame(tick);
-  });
-  page.addEventListener("pointerleave", hide);
-  window.addEventListener("hashchange", hide);
-  reducedMotion.addEventListener("change", hide);
+  }
+  function release() { touching = false; lastTouch = performance.now(); schedule(); }
+  page.addEventListener("pointermove", track, { passive: true });
+  page.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "mouse") track(event);
+  }, { passive: true });
+  page.addEventListener("pointerleave", () => { if (mobile.matches) release(); else hide(); });
+  window.addEventListener("pointerup", release, { passive: true });
+  window.addEventListener("pointercancel", release, { passive: true });
+  window.addEventListener("hashchange", () => { hide(); schedule(); });
+  document.addEventListener("visibilitychange", () => { hide(); schedule(); });
+  reducedMotion.addEventListener("change", () => { hide(); schedule(); });
+  mobile.addEventListener("change", () => { hide(); schedule(); });
+  schedule();
 }
 initProjectCrosshair();
 
@@ -685,7 +716,7 @@ function initHomeGlobe() {
       if(continents.some(p=>inside(lon,lat,p))) dots.push([lon*rad,lat*rad]);
     }
   }
-  let size=0, frame=0, angle=74*rad, last=0, visible=false;
+  let size=0, frame=0, angle=74*rad, last=0;
   function resize(){
     const box=canvas.getBoundingClientRect();
     if(!box.width)return;
@@ -723,23 +754,46 @@ function initHomeGlobe() {
       ctx.beginPath();ctx.arc(x,y,3.2,0,Math.PI*2);ctx.fillStyle="#f0fff7";ctx.fill();
     }
   }
-  function tick(now){
-    frame=0;
-    if(!visible||hero.hidden||document.hidden||reducedMotion.matches){last=0;return;}
-    if(last)angle+=Math.min(now-last,50)*.00011;
-    last=now;draw();frame=requestAnimationFrame(tick);
+  const mobileGlobe = window.matchMedia("(hover: none) and (pointer: coarse)");
+  function canAnimate() {
+    if (hero.hidden || document.hidden || reducedMotion.matches) return false;
+    const b = hero.getBoundingClientRect();
+    return b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < window.innerHeight;
   }
-  function sync(){
-    if(frame)cancelAnimationFrame(frame);frame=0;last=0;
-    if(!hero.hidden){resize();if(visible&&!document.hidden&&!reducedMotion.matches)frame=requestAnimationFrame(tick);}
+  function tick(now) {
+    frame = 0;
+    if (!canAnimate()) { last = 0; return; }
+    if (!size) resize();
+    if (last) angle = (angle + Math.min(now - last, 180) * (mobileGlobe.matches ? .00038 : .00011)) % (2 * Math.PI);
+    last = now;
+    draw();
+    frame = requestAnimationFrame(tick);
   }
-  const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync();});
-  observer.observe(hero);
-  new ResizeObserver(resize).observe(canvas);
-  window.addEventListener("hashchange",sync);
-  document.addEventListener("visibilitychange",sync);
-  reducedMotion.addEventListener("change",sync);
+  function sync() {
+    if (!canAnimate()) {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      last = 0;
+      return;
+    }
+    if (!size) resize();
+    if (!frame) { last = 0; frame = requestAnimationFrame(tick); }
+  }
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(sync).observe(hero);
+  }
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(() => { resize(); sync(); }).observe(canvas);
+  }
+  window.addEventListener("resize", () => { resize(); sync(); }, { passive: true });
+  window.addEventListener("scroll", sync, { passive: true });
+  window.addEventListener("pageshow", sync);
+  window.addEventListener("hashchange", () => { if (!hero.hidden) resize(); sync(); });
+  document.addEventListener("visibilitychange", sync);
+  reducedMotion.addEventListener("change", sync);
+  mobileGlobe.addEventListener("change", sync);
   resize();
+  sync();
 }
 initHomeGlobe();
 
