@@ -1,0 +1,24 @@
+name: Preparar formato (temporal)
+on:
+  push:
+    branches: [fix/calidad-formato-20261207]
+permissions:
+  contents: read
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run format
+      - name: Exportar solo archivos públicos formateados
+        run: |
+          node -e 'const fs=require("node:fs"); for(const p of ["public/index.html","public/styles.css","public/main.js"]){const b=fs.readFileSync(p).toString("base64"); for(let i=0;i<b.length;i+=2048) console.log("FORMATDATA "+p+" "+i+" "+b.slice(i,i+2048));}'
+      - run: npm run check
