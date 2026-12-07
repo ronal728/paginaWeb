@@ -2676,3 +2676,68 @@ img, iframe, video { max-width: 100%; }
   .certificate-orbit .certificate-card { min-height: 245px; }
   .certificate-orbit .certificate-preview { height: 72px; }
 }
+
+
+/* Certificados: dos acciones juntas y luz de contraste en movimiento. */
+.certificate-detail-actions {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.certificate-detail-actions .certificate-pdf:not([hidden]) {
+  display: inline-flex;
+  position: relative;
+  isolation: isolate;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 16px;
+  font-size: .86rem;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  box-shadow: 0 0 13px #83e8c85c, 0 0 26px #70c6aa32;
+}
+.certificate-detail-actions .certificate-pdf[hidden] { display: none !important; }
+.certificate-button-icon { flex: 0 0 auto; opacity: .85; }
+.certificate-detail-actions .certificate-pdf > .certificate-button-star {
+  padding: 3px;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 5;
+}
+.certificate-detail-actions .certificate-pdf > .certificate-button-star::before {
+  background: conic-gradient(transparent 0deg 240deg, #12664c66 278deg, #168a6c 310deg, #ffffff 344deg, transparent 360deg);
+  animation: star-border-travel 2.8s linear infinite;
+}
+.certificate-detail .certificate-document > .certificate-star {
+  padding: 3px;
+  z-index: 5;
+}
+.certificate-detail .certificate-document > .certificate-star::before {
+  background: conic-gradient(transparent 0deg 235deg, #52cda455 273deg, #7dffd3 312deg, #ffffff 344deg, transparent 360deg);
+  animation: star-border-travel 3.5s linear infinite;
+}
+.certificate-detail .certificate-document {
+  box-shadow: 0 0 15px #91e9d75e, 0 0 36px #91e9d733;
+}
+@media (max-width: 650px) {
+  .certificate-detail .certificate-document { padding-inline: 12px; }
+  .certificate-detail-actions { gap: 8px; }
+  .certificate-detail-actions .certificate-pdf:not([hidden]) {
+    flex: 1 1 0;
+    padding: 9px 7px;
+    font-size: clamp(.69rem, 3.1vw, .82rem);
+    gap: 5px;
+  }
+  .certificate-button-icon { width: 17px; height: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .certificate-detail-actions .certificate-pdf > .certificate-button-star::before,
+  .certificate-detail .certificate-document > .certificate-star::before { animation: none; }
+}

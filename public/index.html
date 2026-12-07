@@ -1242,8 +1242,18 @@
         <div class="certificate-document star-border-host">
           <p id="certificate-document-status" role="status">Documento en preparación para publicación.</p>
           <img id="certificate-image" alt="" loading="lazy" hidden />
-          <a class="button certificate-pdf" id="certificate-pdf" target="_blank" rel="noopener noreferrer" hidden>Ver documento PDF <span class="nav-arrow" aria-hidden="true"></span></a>
-          <a class="button certificate-pdf" id="certificate-download-pdf" download hidden>Descargar certificado <span aria-hidden="true">↓</span></a>
+          <div class="certificate-detail-actions">
+            <a class="button certificate-pdf star-border-host" id="certificate-pdf" target="_blank" rel="noopener noreferrer" hidden>
+              <svg class="certificate-button-icon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6zM14 2v6h5M9 12h7M9 15h7M9 18h4"/></svg>
+              <span>Ver documento PDF</span>
+              <span class="star-border-track certificate-button-star" aria-hidden="true"></span>
+            </a>
+            <a class="button certificate-pdf star-border-host" id="certificate-download-pdf" download hidden>
+              <span>Descargar certificado</span>
+              <svg class="certificate-button-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
+              <span class="star-border-track certificate-button-star" aria-hidden="true"></span>
+            </a>
+          </div>
           <span class="star-border-track certificate-star" aria-hidden="true"></span>
         </div>
       </section>
