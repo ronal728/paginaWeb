@@ -304,15 +304,18 @@ function initCertificateCarousel() {
     if (!allowed()) { stop(); return; }
     if (!frame) frame = requestAnimationFrame(tick);
   }
+  function linearInset() {
+    return parseFloat(getComputedStyle(track).paddingLeft) || 0;
+  }
   function updateLinear() {
     if (orbit || page.hidden) return;
-    const center = track.scrollLeft + track.clientWidth / 2;
+    const max = track.scrollWidth - track.clientWidth;
+    const left = track.scrollLeft + linearInset();
     let nearest = 0;
     cards.forEach((card, index) => {
-      const distance = (node) => Math.abs(node.offsetLeft + node.offsetWidth / 2 - center);
-      if (distance(card) < distance(cards[nearest])) nearest = index;
+      if (Math.abs(card.offsetLeft - left) < Math.abs(cards[nearest].offsetLeft - left)) nearest = index;
     });
-    active = nearest;
+    active = max > 1 && track.scrollLeft >= max - 2 ? cards.length - 1 : nearest;
     label();
   }
   function go(index) {
@@ -323,7 +326,12 @@ function initCertificateCarousel() {
     } else {
       active = wrap(index, cards.length - 1);
       const card = cards[active];
-      track.scrollTo({left: card.offsetLeft - (track.clientWidth - card.offsetWidth) / 2, behavior: reducedMotion.matches ? "auto" : "smooth"});
+      let left = card.offsetLeft - linearInset();
+      // Al regresar desde el final, avanzar una tarjeta hacia atrás sin quedar atrapado en el límite.
+      if (track.scrollLeft >= track.scrollWidth - track.clientWidth - 2 && active < cards.length - 1) {
+        left = Math.min(left, track.scrollLeft - card.offsetWidth - 14);
+      }
+      track.scrollTo({left: Math.max(0, left), behavior: reducedMotion.matches ? "auto" : "smooth"});
       label();
     }
   }

@@ -2587,3 +2587,40 @@ img, iframe, video { max-width: 100%; }
     height: clamp(335px, 91vw, 390px);
   }
 }
+
+
+/* Certificados: vista lineal sin grandes espacios al comienzo. */
+.certificates-page .certificate-track:not(.certificate-orbit) {
+  height: auto;
+  min-height: 0;
+  align-items: stretch;
+  gap: 14px;
+  padding: 10px 12px 14px;
+  scroll-padding-inline: 12px;
+}
+.certificates-page .certificate-track:not(.certificate-orbit) .certificate-card {
+  flex: 0 0 clamp(220px, 31%, 300px);
+  min-height: 220px;
+  padding: 18px 16px;
+  gap: 9px;
+  scroll-snap-align: start;
+}
+.certificates-page .certificate-track:not(.certificate-orbit) .certificate-card h2 {
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+}
+.certificates-page .certificate-track:not(.certificate-orbit) .certificate-document-icon svg {
+  width: 44px;
+  height: 44px;
+}
+@media (max-width: 650px) {
+  .certificates-page .certificate-track:not(.certificate-orbit) {
+    padding: 8px 10px 12px;
+    gap: 12px;
+    scroll-padding-inline: 10px;
+  }
+  .certificates-page .certificate-track:not(.certificate-orbit) .certificate-card {
+    flex-basis: min(84%, 270px);
+    min-height: 205px;
+    padding: 15px 12px;
+  }
+}
