@@ -189,12 +189,15 @@ function renderCertificate(item) {
   const request = ++certificateRequest;
   const status = document.querySelector("#certificate-document-status");
   const link = document.querySelector("#certificate-pdf");
+  const download = document.querySelector("#certificate-download-pdf");
   const image = document.querySelector("#certificate-image");
   document.querySelector("#certificate-number").textContent = "Documento " + item.number + " de " + certificateEntries.length;
   document.querySelector("#certificate-title").textContent = item.title;
   document.querySelector("#certificate-issuer").textContent = item.issuer;
   link.hidden = true;
   link.removeAttribute("href");
+  download.hidden = true;
+  download.removeAttribute("href");
   image.hidden = true;
   image.removeAttribute("src");
   status.hidden = false;
@@ -207,6 +210,9 @@ function renderCertificate(item) {
           !(response.headers.get("content-type") || "").includes("application/pdf")) return;
       link.href = path + ".pdf";
       link.hidden = false;
+      download.href = path + ".pdf";
+      download.download = "certificado-" + item.number + ".pdf";
+      download.hidden = false;
       status.hidden = true;
     }).catch(() => {});
   fetch(path + ".webp", { method: "HEAD", redirect: "error", credentials: "same-origin" })
@@ -218,6 +224,34 @@ function renderCertificate(item) {
       image.hidden = false;
     }).catch(() => {});
 }
+
+// Las vistas previas y descargas se habilitan únicamente cuando existen los archivos.
+function initCertificateFiles() {
+  for (const card of document.querySelectorAll(".certificate-card")) {
+    const image = card.querySelector(".certificate-thumbnail");
+    const icon = card.querySelector(".certificate-document-icon");
+    const download = card.querySelector(".certificate-download");
+    if (!image || !download) continue;
+    let checked = false;
+    function ready() {
+      if (!image.naturalWidth) return;
+      image.classList.add("is-ready");
+      if (icon) icon.hidden = true;
+      if (checked) return;
+      checked = true;
+      fetch(download.href, { method: "HEAD", redirect: "error", credentials: "same-origin" })
+        .then((response) => {
+          if (response.ok && (response.headers.get("content-type") || "").includes("application/pdf")) {
+            download.hidden = false;
+          }
+        }).catch(() => {});
+    }
+    image.addEventListener("load", ready);
+    image.addEventListener("error", () => { image.classList.remove("is-ready"); if (icon) icon.hidden = false; });
+    if (image.complete) ready();
+  }
+}
+initCertificateFiles();
 
 function initCertificateCarousel() {
   const page = document.querySelector("#certificados");
@@ -274,9 +308,10 @@ function initCertificateCarousel() {
       active = Math.floor(active / group) * group;
       refreshGroup();
     }
-    const sample = visibleCards[0];
-    rx = Math.max(20, (width - sample.offsetWidth) / 2 - 24);
-    ry = Math.max(28, (height - sample.offsetHeight) / 2 - 20);
+    const cardWidth = Math.max(...visibleCards.map(card => card.offsetWidth));
+    const cardHeight = Math.max(...visibleCards.map(card => card.offsetHeight));
+    rx = Math.max(0, (width - cardWidth) / 2 - 16);
+    ry = Math.max(0, (height - cardHeight) / 2 - 12);
     path.setAttribute("viewBox", "0 0 " + width + " " + height);
     ellipse.setAttribute("cx", String(width / 2));
     ellipse.setAttribute("cy", String(height / 2));
