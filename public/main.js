@@ -40,7 +40,9 @@ function showPage() {
   }
   let pageName = route;
   let title = "Ingeniería con propósito";
-  const category = Object.prototype.hasOwnProperty.call(categories, route) ? categories[route] : undefined;
+  const category = Object.prototype.hasOwnProperty.call(categories, route)
+    ? categories[route]
+    : undefined;
   if (
     [
       "ciberseguridad",
@@ -139,8 +141,10 @@ function showPage() {
 
 // Lista cerrada de informes autorizados para descarga.
 const reportFiles = Object.freeze({
-  "Ronal_Figueroa_Taller_DVWA.pdf": new URL("./assets/Ronal_Figueroa_Taller_DVWA.pdf", location.href)
-    .href,
+  "Ronal_Figueroa_Taller_DVWA.pdf": new URL(
+    "./assets/Ronal_Figueroa_Taller_DVWA.pdf",
+    location.href
+  ).href,
   "Informe-LUKS-Ronal-Figueroa.pdf":
     "https://raw.githubusercontent.com/ronal728/paginaWeb/main/public/assets/Informe-LUKS-Ronal-Figueroa.pdf",
   "CyberShield_Web_Informe_Times_New_Roman_12.pdf": new URL(
@@ -179,11 +183,13 @@ function loadSecurityAssets() {
     });
 }
 // Certificados: un documento por ficha, con rutas y archivos independientes.
-const certificateEntries = [...document.querySelectorAll(".certificate-card")].map((card, index) => ({
-  number: String(index + 1).padStart(2, "0"),
-  title: card.querySelector("h2").textContent,
-  issuer: card.querySelector("p").textContent,
-}));
+const certificateEntries = [...document.querySelectorAll(".certificate-card")].map(
+  (card, index) => ({
+    number: String(index + 1).padStart(2, "0"),
+    title: card.querySelector("h2").textContent,
+    issuer: card.querySelector("p").textContent,
+  })
+);
 let certificateRequest = 0;
 function renderCertificate(item) {
   const request = ++certificateRequest;
@@ -191,7 +197,8 @@ function renderCertificate(item) {
   const link = document.querySelector("#certificate-pdf");
   const download = document.querySelector("#certificate-download-pdf");
   const image = document.querySelector("#certificate-image");
-  document.querySelector("#certificate-number").textContent = "Documento " + item.number + " de " + certificateEntries.length;
+  document.querySelector("#certificate-number").textContent =
+    "Documento " + item.number + " de " + certificateEntries.length;
   document.querySelector("#certificate-title").textContent = item.title;
   document.querySelector("#certificate-issuer").textContent = item.issuer;
   link.hidden = true;
@@ -206,23 +213,33 @@ function renderCertificate(item) {
   const path = "./assets/certificados/certificado-" + item.number;
   fetch(path + ".pdf", { method: "HEAD", redirect: "error", credentials: "same-origin" })
     .then((response) => {
-      if (request !== certificateRequest || !response.ok ||
-          !(response.headers.get("content-type") || "").includes("application/pdf")) return;
+      if (
+        request !== certificateRequest ||
+        !response.ok ||
+        !(response.headers.get("content-type") || "").includes("application/pdf")
+      )
+        return;
       link.href = path + ".pdf";
       link.hidden = false;
       download.href = path + ".pdf";
       download.download = "certificado-" + item.number + ".pdf";
       download.hidden = false;
       status.hidden = true;
-    }).catch(() => {});
+    })
+    .catch(() => {});
   fetch(path + ".webp", { method: "HEAD", redirect: "error", credentials: "same-origin" })
     .then((response) => {
-      if (request !== certificateRequest || !response.ok ||
-          !(response.headers.get("content-type") || "").startsWith("image/")) return;
+      if (
+        request !== certificateRequest ||
+        !response.ok ||
+        !(response.headers.get("content-type") || "").startsWith("image/")
+      )
+        return;
       image.alt = "Vista del certificado: " + item.title;
       image.src = path + ".webp";
       image.hidden = false;
-    }).catch(() => {});
+    })
+    .catch(() => {});
 }
 
 // Las vistas previas y descargas se habilitan únicamente cuando existen los archivos.
@@ -241,13 +258,20 @@ function initCertificateFiles() {
       checked = true;
       fetch(download.href, { method: "HEAD", redirect: "error", credentials: "same-origin" })
         .then((response) => {
-          if (response.ok && (response.headers.get("content-type") || "").includes("application/pdf")) {
+          if (
+            response.ok &&
+            (response.headers.get("content-type") || "").includes("application/pdf")
+          ) {
             download.hidden = false;
           }
-        }).catch(() => {});
+        })
+        .catch(() => {});
     }
     image.addEventListener("load", ready);
-    image.addEventListener("error", () => { image.classList.remove("is-ready"); if (icon) icon.hidden = false; });
+    image.addEventListener("error", () => {
+      image.classList.remove("is-ready");
+      if (icon) icon.hidden = false;
+    });
     if (image.complete) ready();
   }
 }
@@ -262,9 +286,15 @@ function initCertificateSling() {
   const band = seat.querySelector("line");
   const meter = seat.querySelector(".certificate-sling-meter circle");
   const particles = seat.querySelector(".certificate-sling-particles");
-  let drag = null, ignoreClickUntil = 0, sending = false, spring = null;
-  const threshold = 42, limit = 88;
-  function available() { return !link.hidden && link.hasAttribute("href"); }
+  let drag = null,
+    ignoreClickUntil = 0,
+    sending = false,
+    spring = null;
+  const threshold = 42,
+    limit = 88;
+  function available() {
+    return !link.hidden && link.hasAttribute("href");
+  }
   function paint(x, y) {
     const length = Math.hypot(x, y);
     pad.style.setProperty("--sling-x", x + "px");
@@ -279,12 +309,15 @@ function initCertificateSling() {
     paint(0, 0);
     if (spring) spring.cancel();
     if (!reducedMotion.matches && pad.animate && (x || y)) {
-      const factor = launched ? -.34 : -.12;
-      spring = pad.animate([
-        { transform: "translate(" + x + "px," + y + "px)" },
-        { transform: "translate(" + x * factor + "px," + y * factor + "px)" },
-        { transform: "translate(0,0)" }
-      ], { duration: 430, easing: "cubic-bezier(.22,.8,.25,1)" });
+      const factor = launched ? -0.34 : -0.12;
+      spring = pad.animate(
+        [
+          { transform: "translate(" + x + "px," + y + "px)" },
+          { transform: "translate(" + x * factor + "px," + y * factor + "px)" },
+          { transform: "translate(0,0)" },
+        ],
+        { duration: 430, easing: "cubic-bezier(.22,.8,.25,1)" }
+      );
     }
   }
   function burst(x, y) {
@@ -294,12 +327,19 @@ function initCertificateSling() {
       const dot = document.createElement("span");
       dot.className = "certificate-sling-particle";
       particles.append(dot);
-      const a = angle + (i - 4.5) * .15;
+      const a = angle + (i - 4.5) * 0.15;
       const reach = 35 + (i % 4) * 12;
-      const animation = dot.animate([
-        { transform: "translate(0,0) scale(1)", opacity: 1 },
-        { transform: "translate(" + Math.cos(a)*reach + "px," + Math.sin(a)*reach + "px) scale(.15)", opacity: 0 }
-      ], { duration: 380 + (i % 3)*70, easing: "ease-out" });
+      const animation = dot.animate(
+        [
+          { transform: "translate(0,0) scale(1)", opacity: 1 },
+          {
+            transform:
+              "translate(" + Math.cos(a) * reach + "px," + Math.sin(a) * reach + "px) scale(.15)",
+            opacity: 0,
+          },
+        ],
+        { duration: 380 + (i % 3) * 70, easing: "ease-out" }
+      );
       animation.onfinish = () => dot.remove();
       animation.oncancel = () => dot.remove();
     }
@@ -307,14 +347,24 @@ function initCertificateSling() {
   seat.addEventListener("pointerdown", (event) => {
     if (!available() || reducedMotion.matches || !event.isPrimary || event.button !== 0) return;
     if (spring) spring.cancel();
-    drag = { id: event.pointerId, startX: event.clientX, startY: event.clientY, x: 0, y: 0, moved: false };
+    drag = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      x: 0,
+      y: 0,
+      moved: false,
+    };
     seat.classList.add("sling-dragging");
-    try { seat.setPointerCapture(event.pointerId); } catch {}
+    try {
+      seat.setPointerCapture(event.pointerId);
+    } catch {}
   });
   seat.addEventListener("pointermove", (event) => {
     if (!drag || event.pointerId !== drag.id) return;
-    let x = event.clientX - drag.startX, y = event.clientY - drag.startY;
-    const distance = Math.hypot(x,y);
+    let x = event.clientX - drag.startX,
+      y = event.clientY - drag.startY;
+    const distance = Math.hypot(x, y);
     if (distance > 6) drag.moved = true;
     const scale = Math.min(1, limit / Math.max(1, distance));
     drag.x = x * scale;
@@ -325,31 +375,42 @@ function initCertificateSling() {
     if (!drag || event.pointerId !== drag.id) return;
     const state = drag;
     drag = null;
-    const armed = !canceled && Math.hypot(state.x,state.y) >= threshold && available();
+    const armed = !canceled && Math.hypot(state.x, state.y) >= threshold && available();
     if (state.moved || canceled) ignoreClickUntil = performance.now() + 500;
-    reset(state.x,state.y,armed);
+    reset(state.x, state.y, armed);
     if (armed) {
-      burst(state.x,state.y);
+      burst(state.x, state.y);
       // Keep the download in the synchronous user gesture; suppress the duplicate native click.
       sending = true;
       link.click();
       sending = false;
     }
   }
-  seat.addEventListener("pointerup", (event) => release(event,false));
-  seat.addEventListener("pointercancel", (event) => release(event,true));
-  seat.addEventListener("lostpointercapture", (event) => release(event,true));
+  seat.addEventListener("pointerup", (event) => release(event, false));
+  seat.addEventListener("pointercancel", (event) => release(event, true));
+  seat.addEventListener("lostpointercapture", (event) => release(event, true));
   link.addEventListener("dragstart", (event) => event.preventDefault());
-  link.addEventListener("click", (event) => {
-    if (!sending && event.detail !== 0 && performance.now() < ignoreClickUntil) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
-  }, true);
+  link.addEventListener(
+    "click",
+    (event) => {
+      if (!sending && event.detail !== 0 && performance.now() < ignoreClickUntil) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    },
+    true
+  );
   link.addEventListener("keydown", (event) => {
-    if (event.key === " " && available()) { event.preventDefault(); if (!event.repeat) link.click(); }
+    if (event.key === " " && available()) {
+      event.preventDefault();
+      if (!event.repeat) link.click();
+    }
   });
-  window.addEventListener("hashchange", () => { drag = null; ignoreClickUntil = 0; reset(); });
+  window.addEventListener("hashchange", () => {
+    drag = null;
+    ignoreClickUntil = 0;
+    reset();
+  });
 }
 initCertificateSling();
 
@@ -367,32 +428,57 @@ function initCertificateCarousel() {
   const help = page.querySelector(".certificate-help");
   const path = page.querySelector(".certificate-orbit-path");
   const ellipse = path.querySelector("ellipse");
-  let active = 0, group = 4, phase = Math.PI / 2, frame = 0, last = 0;
-  let paused = false, linear = false, orbit = false, hover = false, held = false;
-  let startX = null, startY = null, blockClickUntil = 0;
-  let width = 0, height = 0, rx = 0, ry = 0, visibleCards = [];
+  let active = 0,
+    group = 4,
+    phase = Math.PI / 2,
+    frame = 0,
+    last = 0;
+  let paused = false,
+    linear = false,
+    orbit = false,
+    hover = false,
+    held = false;
+  let startX = null,
+    startY = null,
+    blockClickUntil = 0;
+  let width = 0,
+    height = 0,
+    rx = 0,
+    ry = 0,
+    visibleCards = [];
   const wrap = (n, max) => Math.max(0, Math.min(max, n));
   function label() {
     const end = Math.min(active + group, cards.length);
-    const value = orbit ? (active + 1) + "–" + end + " de " + cards.length : (active + 1) + " de " + cards.length;
+    const value = orbit
+      ? active + 1 + "–" + end + " de " + cards.length
+      : active + 1 + " de " + cards.length;
     if (count.textContent !== value) count.textContent = value;
     prev.disabled = active === 0;
     next.disabled = orbit ? end === cards.length : active === cards.length - 1;
   }
   function draw() {
     visibleCards.forEach((card, index) => {
-      const a = phase + index * Math.PI * 2 / visibleCards.length;
+      const a = phase + (index * Math.PI * 2) / visibleCards.length;
       const depth = (Math.sin(a) + 1) / 2;
       const x = width / 2 + Math.cos(a) * rx;
       const y = height / 2 + Math.sin(a) * ry;
-      card.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) translate(-50%,-50%) scale(" + (.72 + .28 * depth).toFixed(3) + ")";
-      card.style.opacity = String(.78 + .22 * depth);
+      card.style.transform =
+        "translate(" +
+        x.toFixed(1) +
+        "px," +
+        y.toFixed(1) +
+        "px) translate(-50%,-50%) scale(" +
+        (0.72 + 0.28 * depth).toFixed(3) +
+        ")";
+      card.style.opacity = String(0.78 + 0.22 * depth);
       card.style.zIndex = String(2 + Math.round(depth * 100));
     });
   }
   function refreshGroup() {
     visibleCards = cards.slice(active, active + group);
-    cards.forEach((card, index) => { card.hidden = index < active || index >= active + group; });
+    cards.forEach((card, index) => {
+      card.hidden = index < active || index >= active + group;
+    });
     phase = Math.PI / 2;
     label();
     draw();
@@ -408,8 +494,8 @@ function initCertificateCarousel() {
       active = Math.floor(active / group) * group;
       refreshGroup();
     }
-    const cardWidth = Math.max(...visibleCards.map(card => card.offsetWidth));
-    const cardHeight = Math.max(...visibleCards.map(card => card.offsetHeight));
+    const cardWidth = Math.max(...visibleCards.map((card) => card.offsetWidth));
+    const cardHeight = Math.max(...visibleCards.map((card) => card.offsetHeight));
     rx = Math.max(0, (width - cardWidth) / 2 - 16);
     ry = Math.max(0, (height - cardHeight) / 2 - 12);
     path.setAttribute("viewBox", "0 0 " + width + " " + height);
@@ -425,18 +511,32 @@ function initCertificateCarousel() {
     last = 0;
   }
   function allowed() {
-    return orbit && !page.hidden && !document.hidden && !paused && !hover && !held && !track.contains(document.activeElement);
+    return (
+      orbit &&
+      !page.hidden &&
+      !document.hidden &&
+      !paused &&
+      !hover &&
+      !held &&
+      !track.contains(document.activeElement)
+    );
   }
   function tick(now) {
     frame = 0;
-    if (!allowed()) { last = 0; return; }
-    if (last) phase = (phase + Math.min(now - last, 80) * Math.PI * 2 / 18000) % (Math.PI * 2);
+    if (!allowed()) {
+      last = 0;
+      return;
+    }
+    if (last) phase = (phase + (Math.min(now - last, 80) * Math.PI * 2) / 18000) % (Math.PI * 2);
     last = now;
     draw();
     frame = requestAnimationFrame(tick);
   }
   function sync() {
-    if (!allowed()) { stop(); return; }
+    if (!allowed()) {
+      stop();
+      return;
+    }
     if (!frame) frame = requestAnimationFrame(tick);
   }
   function linearInset() {
@@ -448,7 +548,8 @@ function initCertificateCarousel() {
     const left = track.scrollLeft + linearInset();
     let nearest = 0;
     cards.forEach((card, index) => {
-      if (Math.abs(card.offsetLeft - left) < Math.abs(cards[nearest].offsetLeft - left)) nearest = index;
+      if (Math.abs(card.offsetLeft - left) < Math.abs(cards[nearest].offsetLeft - left))
+        nearest = index;
     });
     active = max > 1 && track.scrollLeft >= max - 2 ? cards.length - 1 : nearest;
     label();
@@ -463,10 +564,16 @@ function initCertificateCarousel() {
       const card = cards[active];
       let left = card.offsetLeft - linearInset();
       // Al regresar desde el final, avanzar una tarjeta hacia atrás sin quedar atrapado en el límite.
-      if (track.scrollLeft >= track.scrollWidth - track.clientWidth - 2 && active < cards.length - 1) {
+      if (
+        track.scrollLeft >= track.scrollWidth - track.clientWidth - 2 &&
+        active < cards.length - 1
+      ) {
         left = Math.min(left, track.scrollLeft - card.offsetWidth - 14);
       }
-      track.scrollTo({left: Math.max(0, left), behavior: reducedMotion.matches ? "auto" : "smooth"});
+      track.scrollTo({
+        left: Math.max(0, left),
+        behavior: reducedMotion.matches ? "auto" : "smooth",
+      });
       label();
     }
   }
@@ -479,7 +586,9 @@ function initCertificateCarousel() {
     mode.hidden = reducedMotion.matches;
     mode.setAttribute("aria-pressed", String(!orbit));
     mode.textContent = orbit ? "Vista lineal" : "Vista orbital";
-    help.textContent = orbit ? "Toca un certificado para abrirlo. Desliza o usa las flechas para cambiar de grupo." : "Desliza o utiliza las flechas para explorar los documentos.";
+    help.textContent = orbit
+      ? "Toca un certificado para abrirlo. Desliza o usa las flechas para cambiar de grupo."
+      : "Desliza o utiliza las flechas para explorar los documentos.";
     prev.setAttribute("aria-label", orbit ? "Grupo anterior" : "Certificado anterior");
     next.setAttribute("aria-label", orbit ? "Grupo siguiente" : "Certificado siguiente");
     if (orbit) {
@@ -505,7 +614,9 @@ function initCertificateCarousel() {
           }
         }
       });
-      requestAnimationFrame(() => { if (!page.hidden) go(active); });
+      requestAnimationFrame(() => {
+        if (!page.hidden) go(active);
+      });
     }
     label();
   }
@@ -517,49 +628,96 @@ function initCertificateCarousel() {
     pause.textContent = paused ? "Reanudar órbita" : "Pausar órbita";
     sync();
   });
-  mode.addEventListener("click", () => { linear = orbit; setMode(); });
+  mode.addEventListener("click", () => {
+    linear = orbit;
+    setMode();
+  });
   track.addEventListener("scroll", updateLinear, { passive: true });
   track.addEventListener("keydown", (event) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
     go(active + (event.key === "ArrowRight" ? 1 : -1) * (orbit ? group : 1));
-    if (orbit) track.focus({preventScroll: true});
+    if (orbit) track.focus({ preventScroll: true });
   });
-  track.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") { hover = true; sync(); } });
-  track.addEventListener("pointerleave", () => { hover = false; sync(); });
+  track.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "mouse") {
+      hover = true;
+      sync();
+    }
+  });
+  track.addEventListener("pointerleave", () => {
+    hover = false;
+    sync();
+  });
   track.addEventListener("focusin", sync);
   track.addEventListener("focusout", () => requestAnimationFrame(sync));
-  track.addEventListener("pointerdown", (event) => {
-    if (!orbit || event.pointerType === "mouse") return;
-    held = true;
-    startX = event.clientX;
-    startY = event.clientY;
+  track.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (!orbit || event.pointerType === "mouse") return;
+      held = true;
+      startX = event.clientX;
+      startY = event.clientY;
+      sync();
+    },
+    { passive: true }
+  );
+  window.addEventListener(
+    "pointerup",
+    (event) => {
+      if (!held) return;
+      const dx = event.clientX - startX,
+        dy = event.clientY - startY;
+      held = false;
+      startX = startY = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        blockClickUntil = performance.now() + 500;
+        go(active + (dx < 0 ? group : -group));
+      }
+      sync();
+    },
+    { passive: true }
+  );
+  window.addEventListener(
+    "pointercancel",
+    () => {
+      held = false;
+      startX = startY = null;
+      sync();
+    },
+    { passive: true }
+  );
+  track.addEventListener(
+    "click",
+    (event) => {
+      if (performance.now() < blockClickUntil) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+    true
+  );
+  window.addEventListener("resize", () => {
+    layout();
+    updateLinear();
     sync();
-  }, { passive: true });
-  window.addEventListener("pointerup", (event) => {
-    if (!held) return;
-    const dx = event.clientX - startX, dy = event.clientY - startY;
-    held = false;
-    startX = startY = null;
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) {
-      blockClickUntil = performance.now() + 500;
-      go(active + (dx < 0 ? group : -group));
-    }
-    sync();
-  }, { passive: true });
-  window.addEventListener("pointercancel", () => { held = false; startX = startY = null; sync(); }, { passive: true });
-  track.addEventListener("click", (event) => {
-    if (performance.now() < blockClickUntil) { event.preventDefault(); event.stopPropagation(); }
-  }, true);
-  window.addEventListener("resize", () => { layout(); updateLinear(); sync(); });
+  });
   if ("ResizeObserver" in window) new ResizeObserver(layout).observe(track);
-  window.addEventListener("hashchange", () => requestAnimationFrame(() => {
-    if (page.hidden) { stop(); hover = held = false; return; }
-    setMode();
-  }));
+  window.addEventListener("hashchange", () =>
+    requestAnimationFrame(() => {
+      if (page.hidden) {
+        stop();
+        hover = held = false;
+        return;
+      }
+      setMode();
+    })
+  );
   document.addEventListener("visibilitychange", sync);
   reducedMotion.addEventListener("change", setMode);
-  requestAnimationFrame(() => { if (!page.hidden) setMode(); });
+  requestAnimationFrame(() => {
+    if (!page.hidden) setMode();
+  });
 }
 initCertificateCarousel();
 
@@ -650,11 +808,15 @@ const downloadIsland = (() => {
   const node = document.querySelector("#download-island");
   const title = document.querySelector("#download-island-title");
   const name = document.querySelector("#download-island-name");
-  let sequence = 0, timer = 0, hideTimer = 0, startedAt = 0;
+  let sequence = 0,
+    timer = 0,
+    hideTimer = 0,
+    startedAt = 0;
   function fileLabel(link) {
     const card = link.closest(".certificate-card");
     if (card) return card.querySelector("h2").textContent.trim();
-    if (link.id === "certificate-download-pdf") return document.querySelector("#certificate-title").textContent.trim();
+    if (link.id === "certificate-download-pdf")
+      return document.querySelector("#certificate-title").textContent.trim();
     if (link.id === "download-cv") return "Hoja de vida · Ronal Figueroa";
     if (link.matches(".experience-download")) return "Certificación laboral · El Peñol";
     const file = link.download || "Documento PDF";
@@ -681,13 +843,22 @@ const downloadIsland = (() => {
       if (token !== sequence) return;
       node.dataset.state = ok ? "started" : "error";
       title.textContent = ok ? "Descarga iniciada" : "No se pudo descargar";
-      timer = setTimeout(() => {
-        if (token !== sequence) return;
-        node.classList.add("is-closing");
-        hideTimer = setTimeout(() => {
-          if (token === sequence) { node.hidden = true; node.dataset.state = "idle"; }
-        }, reducedMotion.matches ? 0 : 240);
-      }, ok ? 3200 : 4500);
+      timer = setTimeout(
+        () => {
+          if (token !== sequence) return;
+          node.classList.add("is-closing");
+          hideTimer = setTimeout(
+            () => {
+              if (token === sequence) {
+                node.hidden = true;
+                node.dataset.state = "idle";
+              }
+            },
+            reducedMotion.matches ? 0 : 240
+          );
+        },
+        ok ? 3200 : 4500
+      );
     }, delay);
   }
   return { start, finish };
@@ -696,9 +867,16 @@ const downloadIsland = (() => {
 // Native same-origin PDF downloads (including the Sling gesture's synthetic click).
 // Preserve native browser behavior on iOS and Android; saving completion is not observable.
 document.addEventListener("click", (event) => {
-  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+    return;
   const link = event.target instanceof Element ? event.target.closest("a[download][href]") : null;
-  if (!link || link.hidden || link.matches(".report-download-link") || link.getAttribute("aria-disabled") === "true") return;
+  if (
+    !link ||
+    link.hidden ||
+    link.matches(".report-download-link") ||
+    link.getAttribute("aria-disabled") === "true"
+  )
+    return;
   const url = new URL(link.href, location.href);
   if (url.origin !== location.origin || !url.pathname.toLowerCase().endsWith(".pdf")) return;
   const token = downloadIsland.start(link);
@@ -762,7 +940,6 @@ document.addEventListener("click", async (event) => {
   }
 });
 
-
 // Carrusel local: reutiliza los proyectos y sus enlaces de descarga autorizados.
 function initSecurityCarousel() {
   const grid = document.querySelector(".security-grid");
@@ -805,7 +982,8 @@ function initSecurityCarousel() {
       card.setAttribute("aria-pressed", String(i === active));
       items[i].hidden = i !== active;
     }
-    count.textContent = "Proyecto " + (active + 1) + " de " + items.length + " · Desliza para explorar";
+    count.textContent =
+      "Proyecto " + (active + 1) + " de " + items.length + " · Desliza para explorar";
     if (!reducedMotion.matches && items[active].animate) {
       items[active].animate(
         [
@@ -862,10 +1040,16 @@ if (footerYear) footerYear.textContent = String(new Date().getFullYear());
 function animateProjectOverview(page) {
   if (reducedMotion.matches) return;
   const heading = page.querySelector(".section-heading");
-  heading.animate([{ opacity: 0, filter: "blur(5px)" }, { opacity: 1, filter: "blur(0)" }], {
-    duration: 480,
-    easing: "ease-out",
-  });
+  heading.animate(
+    [
+      { opacity: 0, filter: "blur(5px)" },
+      { opacity: 1, filter: "blur(0)" },
+    ],
+    {
+      duration: 480,
+      easing: "ease-out",
+    }
+  );
   const cards = [...page.querySelectorAll(".project:not([hidden])")];
   for (const [index, card] of cards.entries()) {
     card.animate(
@@ -920,8 +1104,14 @@ function initProjectCrosshair() {
   vertical.className = "project-crosshair-y";
   layer.append(horizontal, vertical);
   page.prepend(layer);
-  let x = 0, y = 0, targetX = 0, targetY = 0, frame = 0;
-  let visible = false, touching = false, lastTouch = 0;
+  let x = 0,
+    y = 0,
+    targetX = 0,
+    targetY = 0,
+    frame = 0;
+  let visible = false,
+    touching = false,
+    lastTouch = 0;
 
   function draw() {
     horizontal.style.transform = "translateY(" + y + "px)";
@@ -953,8 +1143,8 @@ function initProjectCrosshair() {
       const top = Math.max(0, -b.top);
       const bottom = Math.min(b.height, window.innerHeight - b.top);
       if (bottom > top && b.width > 0) {
-        targetX = b.width * (.5 + .43 * Math.sin(now / 2400));
-        targetY = top + (bottom - top) * (.5 + .42 * Math.sin(now / 3100));
+        targetX = b.width * (0.5 + 0.43 * Math.sin(now / 2400));
+        targetY = top + (bottom - top) * (0.5 + 0.42 * Math.sin(now / 3100));
         show();
       } else {
         visible = false;
@@ -962,11 +1152,11 @@ function initProjectCrosshair() {
       }
     }
     if (visible) {
-      x += (targetX - x) * .18;
-      y += (targetY - y) * .18;
+      x += (targetX - x) * 0.18;
+      y += (targetY - y) * 0.18;
       draw();
     }
-    if (mobile.matches || (visible && Math.abs(targetX - x) + Math.abs(targetY - y) > .3)) {
+    if (mobile.matches || (visible && Math.abs(targetX - x) + Math.abs(targetY - y) > 0.3)) {
       frame = requestAnimationFrame(tick);
     }
   }
@@ -980,25 +1170,51 @@ function initProjectCrosshair() {
     if (touch && !mobile.matches) return;
     if (!touch && event.pointerType !== "mouse") return;
     if (touch && event.type === "pointermove" && !touching) return;
-    if (touch) { touching = true; lastTouch = performance.now(); }
+    if (touch) {
+      touching = true;
+      lastTouch = performance.now();
+    }
     const bounds = page.getBoundingClientRect();
     targetX = Math.max(0, Math.min(bounds.width, event.clientX - bounds.left));
     targetY = Math.max(0, Math.min(bounds.height, event.clientY - bounds.top));
     show();
     if (!frame) frame = requestAnimationFrame(tick);
   }
-  function release() { touching = false; lastTouch = performance.now(); schedule(); }
+  function release() {
+    touching = false;
+    lastTouch = performance.now();
+    schedule();
+  }
   page.addEventListener("pointermove", track, { passive: true });
-  page.addEventListener("pointerdown", event => {
-    if (event.pointerType !== "mouse") track(event);
-  }, { passive: true });
-  page.addEventListener("pointerleave", () => { if (mobile.matches) release(); else hide(); });
+  page.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (event.pointerType !== "mouse") track(event);
+    },
+    { passive: true }
+  );
+  page.addEventListener("pointerleave", () => {
+    if (mobile.matches) release();
+    else hide();
+  });
   window.addEventListener("pointerup", release, { passive: true });
   window.addEventListener("pointercancel", release, { passive: true });
-  window.addEventListener("hashchange", () => { hide(); schedule(); });
-  document.addEventListener("visibilitychange", () => { hide(); schedule(); });
-  reducedMotion.addEventListener("change", () => { hide(); schedule(); });
-  mobile.addEventListener("change", () => { hide(); schedule(); });
+  window.addEventListener("hashchange", () => {
+    hide();
+    schedule();
+  });
+  document.addEventListener("visibilitychange", () => {
+    hide();
+    schedule();
+  });
+  reducedMotion.addEventListener("change", () => {
+    hide();
+    schedule();
+  });
+  mobile.addEventListener("change", () => {
+    hide();
+    schedule();
+  });
   schedule();
 }
 initProjectCrosshair();
@@ -1019,7 +1235,10 @@ function initSecurityScrollExpand() {
     stage.classList.add("scroll-expand-ready");
     const distance = Math.max(80, Math.min(160, window.innerHeight * 0.18));
     const available = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = Math.max(0, Math.min(1, window.scrollY / Math.max(1, Math.min(distance, available))));
+    const progress = Math.max(
+      0,
+      Math.min(1, window.scrollY / Math.max(1, Math.min(distance, available)))
+    );
     const eased = 1 - (1 - progress) ** 2;
     stage.style.setProperty("--security-expand-width", (84 + 16 * eased).toFixed(2) + "%");
     stage.style.setProperty("--security-expand-scale", (0.94 + 0.06 * eased).toFixed(3));
@@ -1041,7 +1260,7 @@ initSecurityScrollExpand();
 // Star Border global: conserva los controles originales y sus acciones.
 function applyGlobalStarBorder() {
   const controls = document.querySelectorAll(
-    'button, .button, .nav-links a, .nav-contact, .filters a, .card-arrow, .music-toggle, .footer-icon'
+    "button, .button, .nav-links a, .nav-contact, .filters a, .card-arrow, .music-toggle, .footer-icon"
   );
   for (const control of controls) {
     if (control.closest(".site-header") || control.matches(".back-link")) continue;
@@ -1057,14 +1276,15 @@ function applyGlobalStarBorder() {
 applyGlobalStarBorder();
 window.addEventListener("hashchange", applyGlobalStarBorder);
 
-
 // 3D Card Effect: perspectiva local de la tarjeta original de Tus Tareas Ya.
 function initTaskPreviewTilt() {
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
-  const selector = '.project-button[data-project="tus-tareas-ya"] .task-illustration, #detail-visual .task-illustration';
+  const selector =
+    '.project-button[data-project="tus-tareas-ya"] .task-illustration, #detail-visual .task-illustration';
   let activeArea = null;
   let frame = 0;
-  let x = 0, y = 0;
+  let x = 0,
+    y = 0;
   function clear(area) {
     if (!area) return;
     area.classList.remove("task-tilt-active");
@@ -1087,7 +1307,8 @@ function initTaskPreviewTilt() {
     if (!activeArea || !activeArea.isConnected) return reset();
     const card = activeArea.querySelector(".task-preview");
     if (!card) return;
-    card.style.transform = "perspective(900px) rotateX(" + (-y * 12) + "deg) rotateY(" + (x * 12) + "deg) rotateZ(-3deg)";
+    card.style.transform =
+      "perspective(900px) rotateX(" + -y * 12 + "deg) rotateY(" + x * 12 + "deg) rotateZ(-3deg)";
     const depths = [16, 32, 22];
     [...card.querySelectorAll(".task-preview-caption, strong, ol")].forEach((layer, i) => {
       layer.style.transform = "translateZ(" + depths[i] + "px)";
@@ -1113,20 +1334,33 @@ function initTaskPreviewTilt() {
     }
     const bounds = area.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
-    x = Math.max(-1, Math.min(1, (event.clientX - bounds.left) / bounds.width * 2 - 1));
-    y = Math.max(-1, Math.min(1, (event.clientY - bounds.top) / bounds.height * 2 - 1));
+    x = Math.max(-1, Math.min(1, ((event.clientX - bounds.left) / bounds.width) * 2 - 1));
+    y = Math.max(-1, Math.min(1, ((event.clientY - bounds.top) / bounds.height) * 2 - 1));
     if (!frame) frame = requestAnimationFrame(render);
   }
   document.addEventListener("pointermove", track, { passive: true });
-  document.addEventListener("pointerdown", event => {
-    if (event.pointerType !== "mouse") track(event);
-  }, { passive: true });
-  document.addEventListener("pointerup", event => {
-    if (event.pointerType !== "mouse") reset();
-  }, { passive: true });
-  document.addEventListener("pointerout", event => {
-    if (activeArea && event.target instanceof Node && activeArea.contains(event.target) &&
-        (!(event.relatedTarget instanceof Node) || !activeArea.contains(event.relatedTarget))) reset();
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (event.pointerType !== "mouse") track(event);
+    },
+    { passive: true }
+  );
+  document.addEventListener(
+    "pointerup",
+    (event) => {
+      if (event.pointerType !== "mouse") reset();
+    },
+    { passive: true }
+  );
+  document.addEventListener("pointerout", (event) => {
+    if (
+      activeArea &&
+      event.target instanceof Node &&
+      activeArea.contains(event.target) &&
+      (!(event.relatedTarget instanceof Node) || !activeArea.contains(event.relatedTarget))
+    )
+      reset();
   });
   document.addEventListener("pointercancel", reset);
   window.addEventListener("hashchange", reset);
@@ -1134,7 +1368,6 @@ function initTaskPreviewTilt() {
   finePointer.addEventListener("change", reset);
 }
 initTaskPreviewTilt();
-
 
 // Globe 3D: visual local del inicio, sin dependencias ni conexiones externas.
 function initHomeGlobe() {
@@ -1147,71 +1380,189 @@ function initHomeGlobe() {
   if (!ctx) return;
   hero.prepend(canvas);
   const continents = [
-    [[-168,66],[-140,70],[-112,73],[-80,75],[-53,55],[-65,45],[-82,25],[-98,18],[-117,32],[-130,54]],
-    [[-81,12],[-62,10],[-35,-6],[-48,-27],[-67,-55],[-74,-38],[-80,-5]],
-    [[-52,60],[-72,78],[-26,83],[-18,70]],
-    [[-10,36],[-17,15],[-8,4],[12,-35],[31,-30],[44,-12],[50,12],[33,31],[18,37]],
-    [[-10,36],[-10,58],[15,72],[45,70],[70,75],[105,77],[145,70],[178,63],[160,48],[141,34],[122,19],[105,6],[91,23],[77,8],[60,26],[42,40],[27,35]],
-    [[112,-12],[140,-10],[154,-27],[146,-40],[118,-35]],
-    [[47,-13],[50,-25],[44,-26]], [[130,31],[145,45],[142,32]],
-    [[95,5],[119,7],[141,-7],[116,-10]], [[-180,-70],[-90,-73],[0,-71],[90,-73],[180,-70],[180,-89],[-180,-89]]
+    [
+      [-168, 66],
+      [-140, 70],
+      [-112, 73],
+      [-80, 75],
+      [-53, 55],
+      [-65, 45],
+      [-82, 25],
+      [-98, 18],
+      [-117, 32],
+      [-130, 54],
+    ],
+    [
+      [-81, 12],
+      [-62, 10],
+      [-35, -6],
+      [-48, -27],
+      [-67, -55],
+      [-74, -38],
+      [-80, -5],
+    ],
+    [
+      [-52, 60],
+      [-72, 78],
+      [-26, 83],
+      [-18, 70],
+    ],
+    [
+      [-10, 36],
+      [-17, 15],
+      [-8, 4],
+      [12, -35],
+      [31, -30],
+      [44, -12],
+      [50, 12],
+      [33, 31],
+      [18, 37],
+    ],
+    [
+      [-10, 36],
+      [-10, 58],
+      [15, 72],
+      [45, 70],
+      [70, 75],
+      [105, 77],
+      [145, 70],
+      [178, 63],
+      [160, 48],
+      [141, 34],
+      [122, 19],
+      [105, 6],
+      [91, 23],
+      [77, 8],
+      [60, 26],
+      [42, 40],
+      [27, 35],
+    ],
+    [
+      [112, -12],
+      [140, -10],
+      [154, -27],
+      [146, -40],
+      [118, -35],
+    ],
+    [
+      [47, -13],
+      [50, -25],
+      [44, -26],
+    ],
+    [
+      [130, 31],
+      [145, 45],
+      [142, 32],
+    ],
+    [
+      [95, 5],
+      [119, 7],
+      [141, -7],
+      [116, -10],
+    ],
+    [
+      [-180, -70],
+      [-90, -73],
+      [0, -71],
+      [90, -73],
+      [180, -70],
+      [180, -89],
+      [-180, -89],
+    ],
   ];
-  function inside(lon,lat,poly) {
-    let hit=false;
-    for(let i=0,j=poly.length-1;i<poly.length;j=i++){
-      const a=poly[i],b=poly[j];
-      if((a[1]>lat)!==(b[1]>lat) && lon<(b[0]-a[0])*(lat-a[1])/(b[1]-a[1])+a[0]) hit=!hit;
+  function inside(lon, lat, poly) {
+    let hit = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i],
+        b = poly[j];
+      if (a[1] > lat !== b[1] > lat && lon < ((b[0] - a[0]) * (lat - a[1])) / (b[1] - a[1]) + a[0])
+        hit = !hit;
     }
     return hit;
   }
-  const rad=Math.PI/180;
-  const dots=[];
-  for(let lat=-86;lat<=86;lat+=2.6){
-    const step=2.6/Math.max(.15,Math.cos(lat*rad));
-    for(let lon=-180;lon<180;lon+=step){
-      if(continents.some(p=>inside(lon,lat,p))) dots.push([lon*rad,lat*rad]);
+  const rad = Math.PI / 180;
+  const dots = [];
+  for (let lat = -86; lat <= 86; lat += 2.6) {
+    const step = 2.6 / Math.max(0.15, Math.cos(lat * rad));
+    for (let lon = -180; lon < 180; lon += step) {
+      if (continents.some((p) => inside(lon, lat, p))) dots.push([lon * rad, lat * rad]);
     }
   }
-  let size=0, frame=0, angle=74*rad, last=0;
-  function resize(){
-    const box=canvas.getBoundingClientRect();
-    if(!box.width)return;
-    size=box.width;
-    const dpr=Math.min(window.devicePixelRatio||1,2);
-    canvas.width=Math.round(size*dpr);canvas.height=Math.round(size*dpr);
-    ctx.setTransform(dpr,0,0,dpr,0,0);
+  let size = 0,
+    frame = 0,
+    angle = 74 * rad,
+    last = 0;
+  function resize() {
+    const box = canvas.getBoundingClientRect();
+    if (!box.width) return;
+    size = box.width;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     draw();
   }
-  function draw(){
-    if(!size)return;
-    const mid=size/2,r=size*.43;
+  function draw() {
+    if (!size) return;
+    const mid = size / 2,
+      r = size * 0.43;
     const light = document.documentElement.dataset.theme === "light";
-    ctx.clearRect(0,0,size,size);
-    const halo=ctx.createRadialGradient(mid,mid,r*.87,mid,mid,r*1.16);
-    halo.addColorStop(0,"#74cdb300");halo.addColorStop(.55,"#75d5b42c");halo.addColorStop(1,"#75d5b400");
-    ctx.fillStyle=halo;ctx.fillRect(0,0,size,size);
-    const ocean=ctx.createRadialGradient(mid-r*.35,mid-r*.4,r*.05,mid,mid,r);
-    ocean.addColorStop(0,light?"#f8fff9":"#376b5f");ocean.addColorStop(.7,light?"#c3e2d4":"#142f2a");ocean.addColorStop(1,light?"#8cbda9":"#091c19");
-    ctx.beginPath();ctx.arc(mid,mid,r,0,Math.PI*2);ctx.fillStyle=ocean;ctx.fill();
-    const tilt=.18;
-    function project(lon,lat){
-      const a=lon+angle,cl=Math.cos(lat),x=cl*Math.sin(a),y=Math.sin(lat),z=cl*Math.cos(a);
-      return [mid+r*x,mid-r*(y*Math.cos(tilt)-z*Math.sin(tilt)),y*Math.sin(tilt)+z*Math.cos(tilt)];
+    ctx.clearRect(0, 0, size, size);
+    const halo = ctx.createRadialGradient(mid, mid, r * 0.87, mid, mid, r * 1.16);
+    halo.addColorStop(0, "#74cdb300");
+    halo.addColorStop(0.55, "#75d5b42c");
+    halo.addColorStop(1, "#75d5b400");
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, size, size);
+    const ocean = ctx.createRadialGradient(mid - r * 0.35, mid - r * 0.4, r * 0.05, mid, mid, r);
+    ocean.addColorStop(0, light ? "#f8fff9" : "#376b5f");
+    ocean.addColorStop(0.7, light ? "#c3e2d4" : "#142f2a");
+    ocean.addColorStop(1, light ? "#8cbda9" : "#091c19");
+    ctx.beginPath();
+    ctx.arc(mid, mid, r, 0, Math.PI * 2);
+    ctx.fillStyle = ocean;
+    ctx.fill();
+    const tilt = 0.18;
+    function project(lon, lat) {
+      const a = lon + angle,
+        cl = Math.cos(lat),
+        x = cl * Math.sin(a),
+        y = Math.sin(lat),
+        z = cl * Math.cos(a);
+      return [
+        mid + r * x,
+        mid - r * (y * Math.cos(tilt) - z * Math.sin(tilt)),
+        y * Math.sin(tilt) + z * Math.cos(tilt),
+      ];
     }
-    for(const [lon,lat] of dots){
-      const [x,y,z]=project(lon,lat);
-      if(z<=0)continue;
-      ctx.fillStyle=(light?"rgba(22,105,80,":"rgba(150,232,199,") + (.18+.72*z)+")";
-      ctx.beginPath();ctx.arc(x,y,Math.max(.55,size*.0021),0,Math.PI*2);ctx.fill();
+    for (const [lon, lat] of dots) {
+      const [x, y, z] = project(lon, lat);
+      if (z <= 0) continue;
+      ctx.fillStyle = (light ? "rgba(22,105,80," : "rgba(150,232,199,") + (0.18 + 0.72 * z) + ")";
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(0.55, size * 0.0021), 0, Math.PI * 2);
+      ctx.fill();
     }
-    ctx.strokeStyle=light?"#438d7966":"#9ee3ce66";ctx.lineWidth=1;ctx.beginPath();ctx.arc(mid,mid,r,0,Math.PI*2);ctx.stroke();
-    const [x,y,z]=project(-77.28*rad,1.21*rad);
-    if(z>0){
-      ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fillStyle="#b9ffe54a";ctx.fill();
-      ctx.beginPath();ctx.arc(x,y,3.2,0,Math.PI*2);ctx.fillStyle=light?"#126e51":"#f0fff7";ctx.fill();
+    ctx.strokeStyle = light ? "#438d7966" : "#9ee3ce66";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(mid, mid, r, 0, Math.PI * 2);
+    ctx.stroke();
+    const [x, y, z] = project(-77.28 * rad, 1.21 * rad);
+    if (z > 0) {
+      ctx.beginPath();
+      ctx.arc(x, y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = "#b9ffe54a";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = light ? "#126e51" : "#f0fff7";
+      ctx.fill();
     }
   }
-  const mobileGlobe = window.matchMedia("(pointer: coarse), (hover: none) and (any-pointer: coarse)");
+  const mobileGlobe = window.matchMedia(
+    "(pointer: coarse), (hover: none) and (any-pointer: coarse)"
+  );
   function canAnimate() {
     if (hero.hidden || document.hidden || reducedMotion.matches) return false;
     const b = hero.getBoundingClientRect();
@@ -1219,9 +1570,15 @@ function initHomeGlobe() {
   }
   function tick(now) {
     frame = 0;
-    if (!canAnimate()) { last = 0; return; }
+    if (!canAnimate()) {
+      last = 0;
+      return;
+    }
     if (!size) resize();
-    if (last) angle = (angle + Math.min(now - last, 180) * (mobileGlobe.matches ? .00038 : .00011)) % (2 * Math.PI);
+    if (last)
+      angle =
+        (angle + Math.min(now - last, 180) * (mobileGlobe.matches ? 0.00038 : 0.00011)) %
+        (2 * Math.PI);
     last = now;
     draw();
     frame = requestAnimationFrame(tick);
@@ -1234,18 +1591,34 @@ function initHomeGlobe() {
       return;
     }
     if (!size) resize();
-    if (!frame) { last = 0; frame = requestAnimationFrame(tick); }
+    if (!frame) {
+      last = 0;
+      frame = requestAnimationFrame(tick);
+    }
   }
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(sync).observe(hero);
   }
   if ("ResizeObserver" in window) {
-    new ResizeObserver(() => { resize(); sync(); }).observe(canvas);
+    new ResizeObserver(() => {
+      resize();
+      sync();
+    }).observe(canvas);
   }
-  window.addEventListener("resize", () => { resize(); sync(); }, { passive: true });
+  window.addEventListener(
+    "resize",
+    () => {
+      resize();
+      sync();
+    },
+    { passive: true }
+  );
   window.addEventListener("scroll", sync, { passive: true });
   window.addEventListener("pageshow", sync);
-  window.addEventListener("hashchange", () => { if (!hero.hidden) resize(); sync(); });
+  window.addEventListener("hashchange", () => {
+    if (!hero.hidden) resize();
+    sync();
+  });
   document.addEventListener("visibilitychange", sync);
   document.addEventListener("portfolio-theme-change", draw);
   reducedMotion.addEventListener("change", sync);
@@ -1254,7 +1627,6 @@ function initHomeGlobe() {
   sync();
 }
 initHomeGlobe();
-
 
 // Text Hover Effect: contorno degradado localizado bajo el cursor, solo en el título.
 function initHeroTextHover() {
@@ -1266,24 +1638,35 @@ function initHeroTextHover() {
   for (const node of [...title.childNodes]) layer.append(node.cloneNode(true));
   title.append(layer);
   const fine = matchMedia("(hover: hover) and (pointer: fine)");
-  function reset() { title.classList.remove("hero-title-hovering"); }
+  function reset() {
+    title.classList.remove("hero-title-hovering");
+  }
   function track(event) {
     if (reducedMotion.matches) return;
     const touch = event.pointerType === "touch" || event.pointerType === "pen";
     if (!touch && (event.pointerType !== "mouse" || !fine.matches)) return;
-    if (touch && event.type === "pointermove" && !title.classList.contains("hero-title-hovering")) return;
+    if (touch && event.type === "pointermove" && !title.classList.contains("hero-title-hovering"))
+      return;
     const bounds = title.getBoundingClientRect();
-    title.style.setProperty("--title-glow-x", (event.clientX - bounds.left) + "px");
-    title.style.setProperty("--title-glow-y", (event.clientY - bounds.top) + "px");
+    title.style.setProperty("--title-glow-x", event.clientX - bounds.left + "px");
+    title.style.setProperty("--title-glow-y", event.clientY - bounds.top + "px");
     title.classList.add("hero-title-hovering");
   }
   title.addEventListener("pointermove", track, { passive: true });
-  title.addEventListener("pointerdown", event => {
-    if (event.pointerType !== "mouse") track(event);
-  }, { passive: true });
-  title.addEventListener("pointerup", event => {
-    if (event.pointerType !== "mouse") reset();
-  }, { passive: true });
+  title.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (event.pointerType !== "mouse") track(event);
+    },
+    { passive: true }
+  );
+  title.addEventListener(
+    "pointerup",
+    (event) => {
+      if (event.pointerType !== "mouse") reset();
+    },
+    { passive: true }
+  );
   title.addEventListener("pointerleave", reset);
   title.addEventListener("pointercancel", reset);
   window.addEventListener("hashchange", reset);
@@ -1315,40 +1698,77 @@ function initThemeCompare() {
     moon.setAttribute("aria-pressed", String(theme === "dark"));
     sun.setAttribute("aria-pressed", String(theme === "light"));
     if (meta) meta.content = theme === "light" ? "#eff7f2" : "#102621";
-    try { localStorage.setItem("ronal-theme", theme); } catch {}
+    try {
+      localStorage.setItem("ronal-theme", theme);
+    } catch {}
     document.dispatchEvent(new Event("portfolio-theme-change"));
   }
   function choose(theme) {
-    if (root.dataset.theme === theme) { apply(theme); return; }
-    if (transition) { transition.skipTransition(); transition = null; }
+    if (root.dataset.theme === theme) {
+      apply(theme);
+      return;
+    }
+    if (transition) {
+      transition.skipTransition();
+      transition = null;
+    }
     if (!reducedMotion.matches && typeof document.startViewTransition === "function") {
       root.classList.toggle("theme-wipe-light", theme === "light");
       root.classList.toggle("theme-wipe-dark", theme === "dark");
       const current = document.startViewTransition(() => apply(theme));
       transition = current;
-      current.finished.catch(() => {}).finally(() => {
-        if (transition === current) {
-          transition = null;
-          root.classList.remove("theme-wipe-light", "theme-wipe-dark");
-        }
-      });
-    } else { apply(theme); }
+      current.finished
+        .catch(() => {})
+        .finally(() => {
+          if (transition === current) {
+            transition = null;
+            root.classList.remove("theme-wipe-light", "theme-wipe-dark");
+          }
+        });
+    } else {
+      apply(theme);
+    }
   }
-  range.addEventListener("pointerdown", () => { dragging = true; track.classList.add("is-dragging"); });
-  range.addEventListener("input", () => { position(Number(range.value)); });
+  range.addEventListener("pointerdown", () => {
+    dragging = true;
+    track.classList.add("is-dragging");
+  });
+  range.addEventListener("input", () => {
+    position(Number(range.value));
+  });
   function finish() {
     if (!dragging) return;
     dragging = false;
     track.classList.remove("is-dragging");
     choose(Number(range.value) >= 50 ? "light" : "dark");
   }
-  range.addEventListener("change", () => { if (dragging) finish(); else choose(Number(range.value) >= 50 ? "light" : "dark"); });
+  range.addEventListener("change", () => {
+    if (dragging) finish();
+    else choose(Number(range.value) >= 50 ? "light" : "dark");
+  });
   window.addEventListener("pointerup", finish);
-  window.addEventListener("pointercancel", () => { dragging = false; track.classList.remove("is-dragging"); position(root.dataset.theme === "light" ? 78 : 22); });
-  range.addEventListener("keydown", event => {
-    if (!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"," ","Enter"].includes(event.key)) return;
+  window.addEventListener("pointercancel", () => {
+    dragging = false;
+    track.classList.remove("is-dragging");
+    position(root.dataset.theme === "light" ? 78 : 22);
+  });
+  range.addEventListener("keydown", (event) => {
+    if (
+      !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", " ", "Enter"].includes(
+        event.key
+      )
+    )
+      return;
     event.preventDefault();
-    choose(["ArrowLeft","ArrowDown","Home"].includes(event.key) ? "dark" : ["ArrowRight","ArrowUp","End"].includes(event.key) ? "light" : root.dataset.theme === "light" ? "dark" : "light");
+    choose(
+      ["ArrowLeft", "ArrowDown", "Home"].includes(event.key)
+        ? "dark"
+        : ["ArrowRight", "ArrowUp", "End"].includes(event.key)
+          ? "light"
+          : root.dataset.theme === "light"
+            ? "dark"
+            : "light"
+    );
   });
   moon.addEventListener("click", () => choose("dark"));
   sun.addEventListener("click", () => choose("light"));
