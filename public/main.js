@@ -220,14 +220,92 @@ function renderCertificate(item) {
 }
 
 function initCertificateCarousel() {
-  const track = document.querySelector(".certificate-track");
+  const page = document.querySelector("#certificados");
+  const track = page?.querySelector(".certificate-track");
   if (!track) return;
   const cards = [...track.querySelectorAll(".certificate-card")];
-  const count = document.querySelector(".certificate-count");
-  const prev = document.querySelector(".certificate-prev");
-  const next = document.querySelector(".certificate-next");
-  let active = 0;
-  function update() {
+  const count = page.querySelector(".certificate-count");
+  const prev = page.querySelector(".certificate-prev");
+  const next = page.querySelector(".certificate-next");
+  const options = page.querySelector(".certificate-orbit-options");
+  const pause = page.querySelector(".certificate-pause");
+  const mode = page.querySelector(".certificate-mode");
+  const help = page.querySelector(".certificate-help");
+  const path = page.querySelector(".certificate-orbit-path");
+  const ellipse = path.querySelector("ellipse");
+  let active = 0, group = 4, phase = Math.PI / 2, frame = 0, last = 0;
+  let paused = false, linear = false, orbit = false, hover = false, held = false;
+  let startX = null, startY = null, blockClickUntil = 0;
+  let width = 0, height = 0, rx = 0, ry = 0, visibleCards = [];
+  const wrap = (n, max) => Math.max(0, Math.min(max, n));
+  function label() {
+    const end = Math.min(active + group, cards.length);
+    const value = orbit ? (active + 1) + "–" + end + " de " + cards.length : (active + 1) + " de " + cards.length;
+    if (count.textContent !== value) count.textContent = value;
+    prev.disabled = active === 0;
+    next.disabled = orbit ? end === cards.length : active === cards.length - 1;
+  }
+  function draw() {
+    visibleCards.forEach((card, index) => {
+      const a = phase + index * Math.PI * 2 / visibleCards.length;
+      const depth = (Math.sin(a) + 1) / 2;
+      const x = width / 2 + Math.cos(a) * rx;
+      const y = height / 2 + Math.sin(a) * ry;
+      card.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) translate(-50%,-50%) scale(" + (.72 + .28 * depth).toFixed(3) + ")";
+      card.style.opacity = String(.78 + .22 * depth);
+      card.style.zIndex = String(2 + Math.round(depth * 100));
+    });
+  }
+  function refreshGroup() {
+    visibleCards = cards.slice(active, active + group);
+    cards.forEach((card, index) => { card.hidden = index < active || index >= active + group; });
+    phase = Math.PI / 2;
+    label();
+    draw();
+  }
+  function layout() {
+    if (!orbit || page.hidden) return;
+    width = track.clientWidth;
+    height = track.clientHeight;
+    if (!width || !height) return;
+    const newGroup = width < 600 ? 2 : 4;
+    if (group !== newGroup || !visibleCards.length) {
+      group = newGroup;
+      active = Math.floor(active / group) * group;
+      refreshGroup();
+    }
+    const sample = visibleCards[0];
+    rx = Math.max(20, (width - sample.offsetWidth) / 2 - 24);
+    ry = Math.max(28, (height - sample.offsetHeight) / 2 - 20);
+    path.setAttribute("viewBox", "0 0 " + width + " " + height);
+    ellipse.setAttribute("cx", String(width / 2));
+    ellipse.setAttribute("cy", String(height / 2));
+    ellipse.setAttribute("rx", String(rx));
+    ellipse.setAttribute("ry", String(ry));
+    draw();
+  }
+  function stop() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    last = 0;
+  }
+  function allowed() {
+    return orbit && !page.hidden && !document.hidden && !paused && !hover && !held && !track.contains(document.activeElement);
+  }
+  function tick(now) {
+    frame = 0;
+    if (!allowed()) { last = 0; return; }
+    if (last) phase = (phase + Math.min(now - last, 80) * Math.PI * 2 / 18000) % (Math.PI * 2);
+    last = now;
+    draw();
+    frame = requestAnimationFrame(tick);
+  }
+  function sync() {
+    if (!allowed()) { stop(); return; }
+    if (!frame) frame = requestAnimationFrame(tick);
+  }
+  function updateLinear() {
+    if (orbit || page.hidden) return;
     const center = track.scrollLeft + track.clientWidth / 2;
     let nearest = 0;
     cards.forEach((card, index) => {
@@ -235,32 +313,102 @@ function initCertificateCarousel() {
       if (distance(card) < distance(cards[nearest])) nearest = index;
     });
     active = nearest;
-    const label = (active + 1) + " de " + cards.length;
-    if (count.textContent !== label) count.textContent = label;
-    prev.disabled = active === 0;
-    next.disabled = active === cards.length - 1;
+    label();
   }
   function go(index) {
-    const card = cards[Math.max(0, Math.min(cards.length - 1, index))];
-    track.scrollTo({
-      left: card.offsetLeft - (track.clientWidth - card.offsetWidth) / 2,
-      behavior: reducedMotion.matches ? "auto" : "smooth",
-    });
+    if (orbit) {
+      active = wrap(index, Math.floor((cards.length - 1) / group) * group);
+      refreshGroup();
+      sync();
+    } else {
+      active = wrap(index, cards.length - 1);
+      const card = cards[active];
+      track.scrollTo({left: card.offsetLeft - (track.clientWidth - card.offsetWidth) / 2, behavior: reducedMotion.matches ? "auto" : "smooth"});
+      label();
+    }
   }
-  prev.addEventListener("click", () => go(active - 1));
-  next.addEventListener("click", () => go(active + 1));
-  track.addEventListener("scroll", update, { passive: true });
+  function setMode() {
+    stop();
+    orbit = !linear && !reducedMotion.matches;
+    track.classList.toggle("certificate-orbit", orbit);
+    options.hidden = false;
+    pause.hidden = !orbit;
+    mode.hidden = reducedMotion.matches;
+    mode.setAttribute("aria-pressed", String(!orbit));
+    mode.textContent = orbit ? "Vista lineal" : "Vista orbital";
+    help.textContent = orbit ? "Toca un certificado para abrirlo. Desliza o usa las flechas para cambiar de grupo." : "Desliza o utiliza las flechas para explorar los documentos.";
+    prev.setAttribute("aria-label", orbit ? "Grupo anterior" : "Certificado anterior");
+    next.setAttribute("aria-label", orbit ? "Grupo siguiente" : "Certificado siguiente");
+    if (orbit) {
+      track.scrollLeft = 0;
+      group = track.clientWidth < 600 ? 2 : 4;
+      active = Math.floor(active / group) * group;
+      refreshGroup();
+      layout();
+      sync();
+    } else {
+      visibleCards = [];
+      cards.forEach((card) => {
+        card.hidden = false;
+        card.style.removeProperty("transform");
+        card.style.removeProperty("opacity");
+        card.style.removeProperty("z-index");
+      });
+      requestAnimationFrame(() => { if (!page.hidden) go(active); });
+    }
+    label();
+  }
+  prev.addEventListener("click", () => go(active - (orbit ? group : 1)));
+  next.addEventListener("click", () => go(active + (orbit ? group : 1)));
+  pause.addEventListener("click", () => {
+    paused = !paused;
+    pause.setAttribute("aria-pressed", String(paused));
+    pause.textContent = paused ? "Reanudar órbita" : "Pausar órbita";
+    sync();
+  });
+  mode.addEventListener("click", () => { linear = orbit; setMode(); });
+  track.addEventListener("scroll", updateLinear, { passive: true });
   track.addEventListener("keydown", (event) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
-    go(active + (event.key === "ArrowRight" ? 1 : -1));
+    go(active + (event.key === "ArrowRight" ? 1 : -1) * (orbit ? group : 1));
+    if (orbit) track.focus({preventScroll: true});
   });
-  window.addEventListener("resize", update);
-  window.addEventListener("hashchange", () => {
-    if (location.hash === "#certificados") requestAnimationFrame(update);
-  });
-  prev.disabled = true;
-  if (location.hash === "#certificados") requestAnimationFrame(update);
+  track.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") { hover = true; sync(); } });
+  track.addEventListener("pointerleave", () => { hover = false; sync(); });
+  track.addEventListener("focusin", sync);
+  track.addEventListener("focusout", () => requestAnimationFrame(sync));
+  track.addEventListener("pointerdown", (event) => {
+    if (!orbit || event.pointerType === "mouse") return;
+    held = true;
+    startX = event.clientX;
+    startY = event.clientY;
+    sync();
+  }, { passive: true });
+  window.addEventListener("pointerup", (event) => {
+    if (!held) return;
+    const dx = event.clientX - startX, dy = event.clientY - startY;
+    held = false;
+    startX = startY = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      blockClickUntil = performance.now() + 500;
+      go(active + (dx < 0 ? group : -group));
+    }
+    sync();
+  }, { passive: true });
+  window.addEventListener("pointercancel", () => { held = false; startX = startY = null; sync(); }, { passive: true });
+  track.addEventListener("click", (event) => {
+    if (performance.now() < blockClickUntil) { event.preventDefault(); event.stopPropagation(); }
+  }, true);
+  window.addEventListener("resize", () => { layout(); updateLinear(); sync(); });
+  if ("ResizeObserver" in window) new ResizeObserver(layout).observe(track);
+  window.addEventListener("hashchange", () => requestAnimationFrame(() => {
+    if (page.hidden) { stop(); hover = held = false; return; }
+    setMode();
+  }));
+  document.addEventListener("visibilitychange", sync);
+  reducedMotion.addEventListener("change", setMode);
+  requestAnimationFrame(() => { if (!page.hidden) setMode(); });
 }
 initCertificateCarousel();
 

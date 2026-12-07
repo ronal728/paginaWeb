@@ -538,7 +538,8 @@
           <p>Diplomas, cursos, certificaciones y constancias de mi trayectoria académica y profesional.</p>
         </div>
         <div class="certificate-carousel" role="region" aria-roledescription="carrusel" aria-label="Certificados y constancias">
-          <div class="certificate-track" tabindex="0" aria-label="Desliza para recorrer los documentos">
+          <div class="certificate-track" tabindex="0" aria-label="Explora los certificados">
+            <svg class="certificate-orbit-path" aria-hidden="true" focusable="false"><ellipse cx="0" cy="0" rx="0" ry="0" /></svg>
             <a class="certificate-card star-border-host" href="#certificado/01" aria-label="Bachiller académico">
               <span class="certificate-document-icon" aria-hidden="true">
                 <svg viewBox="0 0 64 64" fill="none" width="56" height="56">
@@ -1144,6 +1145,10 @@
             <button class="button certificate-prev" type="button" aria-label="Certificado anterior"><span class="nav-arrow nav-arrow-back" aria-hidden="true"></span></button>
             <p class="certificate-count" aria-live="polite">1 de 40</p>
             <button class="button certificate-next" type="button" aria-label="Certificado siguiente"><span class="nav-arrow" aria-hidden="true"></span></button>
+          </div>
+          <div class="certificate-orbit-options" hidden>
+            <button class="button certificate-pause" type="button" aria-pressed="false">Pausar órbita</button>
+            <button class="button certificate-mode" type="button" aria-pressed="false">Vista lineal</button>
           </div>
           <p class="certificate-help">Desliza o utiliza las flechas para explorar los documentos.</p>
         </div>
