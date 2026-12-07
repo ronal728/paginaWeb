@@ -496,6 +496,14 @@ function initCertificateCarousel() {
         card.style.removeProperty("transform");
         card.style.removeProperty("opacity");
         card.style.removeProperty("z-index");
+        // Safari may defer images inside a horizontal scroller after an orbital view.
+        const image = card.querySelector(".certificate-thumbnail");
+        if (image && !page.hidden) {
+          image.loading = "eager";
+          if (image.complete && image.naturalWidth > 0) {
+            image.classList.add("is-ready");
+          }
+        }
       });
       requestAnimationFrame(() => { if (!page.hidden) go(active); });
     }
