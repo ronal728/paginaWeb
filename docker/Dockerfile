@@ -2,9 +2,12 @@
 FROM node:24.23.0-alpine3.24@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS build
 WORKDIR /app
 COPY public/ public/
-COPY scripts/assemble-cybershield-report.cjs scripts/
+COPY scripts/assemble-cybershield-report.cjs scripts/assemble-certificates.cjs scripts/
+COPY report-source/certificates/ report-source/certificates/
 COPY report-source/cybershield/ report-source/cybershield/
-RUN node scripts/assemble-cybershield-report.cjs
+RUN apk add --no-cache unzip \
+    && node scripts/assemble-cybershield-report.cjs \
+    && node scripts/assemble-certificates.cjs
 
 # Etapa final: únicamente NGINX y el contenido estático del sitio.
 FROM ghcr.io/nginx/nginx-unprivileged:1.30.8-alpine-slim@sha256:bb9e3d088ffe714630d4b7bc8f76dd27dd905b24c4436819069555db5fd81e00

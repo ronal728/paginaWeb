@@ -5,8 +5,8 @@
   "scripts": {
     "format": "prettier --write public/index.html public/styles.css public/main.js",
     "format:check": "prettier --check public/index.html public/styles.css public/main.js",
-    "lint": "eslint public/main.js scripts/assemble-cybershield-report.cjs",
-    "check": "npm run format:check && npm run lint && node --check public/main.js && node --check scripts/assemble-cybershield-report.cjs"
+    "lint": "eslint public/main.js public/theme-init.js scripts/assemble-cybershield-report.cjs scripts/assemble-certificates.cjs",
+    "check": "npm run format:check && npm run lint && node --check public/main.js && node --check public/theme-init.js && node --check scripts/assemble-cybershield-report.cjs && node --check scripts/assemble-certificates.cjs"
   },
   "devDependencies": {
     "eslint": "10.16.0",

@@ -9,7 +9,7 @@ const rules = {
 };
 export default [
   {
-    files: ["public/main.js"],
+    files: ["public/main.js", "public/theme-init.js"],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "script",
