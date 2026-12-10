@@ -4,9 +4,12 @@
 !public/**
 !scripts/
 !scripts/assemble-cybershield-report.cjs
+!scripts/assemble-certificates.cjs
 !report-source/
 !report-source/cybershield/
 !report-source/cybershield/*.part
+!report-source/certificates/
+!report-source/certificates/certificados_publicables.zip
 !docker/
 !docker/Dockerfile
 !docker/nginx.conf

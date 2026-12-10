@@ -5,7 +5,7 @@ const crypto = require("node:crypto");
 const { execFileSync } = require("node:child_process");
 const root = path.resolve(__dirname, "..");
 const destination = path.join(root, "public", "assets", "certificados");
-const archive = path.join(destination, "certificados_publicables.zip");
+const archive = path.join(root, "report-source", "certificates", "certificados_publicables.zip");
 const expectedHash = "c5e755f6d78a66e9fe0ece2f49fd325b00dfd1d1e50f169950645afc86d5833c";
 const archiveBytes = fs.readFileSync(archive);
 if (archiveBytes.length !== 12803296 || crypto.createHash("sha256").update(archiveBytes).digest("hex") !== expectedHash) {

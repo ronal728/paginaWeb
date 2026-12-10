@@ -60,6 +60,36 @@ jobs:
             ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
             image --input /scan/image.tar --scanners vuln --severity HIGH,CRITICAL \
             --exit-code 1 --timeout 8m
+      - name: OWASP ZAP — análisis pasivo en red aislada
+        timeout-minutes: 5
+        run: |
+          set -eu
+          docker pull ghcr.io/zaproxy/zaproxy:stable
+          image="$(docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/zaproxy/zaproxy:stable)"
+          echo "Imagen ZAP utilizada: $image"
+          network="zap-lab-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          target="zap-target-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          trap 'docker rm -f "$target" >/dev/null 2>&1 || true; docker network rm "$network" >/dev/null 2>&1 || true' EXIT
+          docker network create --internal "$network"
+          docker run -d --name "$target" --network "$network" --network-alias zap-target \
+            --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777 \
+            --cap-drop ALL --security-opt no-new-privileges --user 101:101 \
+            ronal-estudio:local
+          for attempt in $(seq 1 15); do
+            if docker exec "$target" wget -q -O /dev/null http://127.0.0.1:8080/healthz; then break; fi
+            sleep 2
+          done
+          docker exec "$target" wget -q -O /dev/null http://127.0.0.1:8080/healthz
+          set +e
+          docker run --rm --network "$network" --cap-drop ALL --security-opt no-new-privileges \
+            "$image" zap-baseline.py -t http://zap-target:8080/ -m 1 -T 2
+          result=$?
+          set -e
+          case "$result" in
+            0) echo "ZAP: sin alertas configuradas como WARN o FAIL." ;;
+            2) echo "::warning::ZAP detectó advertencias; revisar el registro antes de publicar." ;;
+            *) exit "$result" ;;
+          esac
       - name: Registros en caso de fallo
         if: failure()
         run: docker compose logs --no-color

@@ -2,9 +2,9 @@ name: Calidad del código
 on:
   push:
     branches: [feat/ciberseguridad-dos-proyectos, main]
-    paths: ['public/index.html', 'public/styles.css', 'public/main.js', 'scripts/**', 'report-source/**', 'vercel.json', 'package.json', 'package-lock.json', '.prettierrc.json', 'eslint.config.mjs', '.github/workflows/calidad.yml']
+    paths: ['public/index.html', 'public/styles.css', 'public/main.js', 'public/theme-init.js', 'public/theme.css', 'scripts/**', 'report-source/**', 'vercel.json', 'package.json', 'package-lock.json', '.prettierrc.json', 'eslint.config.mjs', '.github/workflows/calidad.yml']
   pull_request:
-    paths: ['public/index.html', 'public/styles.css', 'public/main.js', 'scripts/**', 'report-source/**', 'vercel.json', 'package.json', 'package-lock.json', '.prettierrc.json', 'eslint.config.mjs', '.github/workflows/calidad.yml']
+    paths: ['public/index.html', 'public/styles.css', 'public/main.js', 'public/theme-init.js', 'public/theme.css', 'scripts/**', 'report-source/**', 'vercel.json', 'package.json', 'package-lock.json', '.prettierrc.json', 'eslint.config.mjs', '.github/workflows/calidad.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,3 +26,4 @@ jobs:
         run: |
           npm run check
           node scripts/assemble-cybershield-report.cjs
+          node scripts/assemble-certificates.cjs

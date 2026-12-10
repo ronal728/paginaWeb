@@ -4,6 +4,7 @@ import json
 import pathlib
 import urllib.error
 import urllib.request
+import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BASE = "http://127.0.0.1:8080"
@@ -43,7 +44,25 @@ assert len(report) == 6613451
 assert hashlib.sha256(report).hexdigest() == EXPECTED_SHA256
 luks, mime = fetch("/assets/Informe-LUKS-Ronal-Figueroa.pdf")
 assert mime == "application/pdf" and luks.startswith(b"%PDF-")
-for missing in ("/no-existe", "/report-source/cybershield/00.part", "/package.json"):
+# Independently compare every served certificate to the verified source archive.
+archive = ROOT / "report-source/certificates/certificados_publicables.zip"
+assert hashlib.sha256(archive.read_bytes()).hexdigest() == "c5e755f6d78a66e9fe0ece2f49fd325b00dfd1d1e50f169950645afc86d5833c"
+with zipfile.ZipFile(archive) as source:
+    for number in range(1, 41):
+        for ext, expected_mime in (("pdf", "application/pdf"), ("webp", "image/webp")):
+            name = f"certificado-{number:02d}.{ext}"
+            served, mime = fetch("/assets/certificados/" + name)
+            assert mime == expected_mime, (name, mime)
+            expected = source.read("certificados_publicables/" + name)
+            assert hashlib.sha256(served).digest() == hashlib.sha256(expected).digest(), name
+            if ext == "pdf":
+                assert served.startswith(b"%PDF-"), name
+            else:
+                assert served[:4] == b"RIFF" and served[8:12] == b"WEBP", name
+cv, mime = fetch("/assets/CV-Ronal-Esteban-Figueroa-Mora.pdf")
+assert mime == "application/pdf" and cv.startswith(b"%PDF-")
+print("40 certificados, 40 miniaturas y CV: verificados.")
+for missing in ("/no-existe", "/report-source/cybershield/00.part", "/package.json", "/assets/certificados/certificados_publicables.zip", "/report-source/certificates/certificados_publicables.zip"):
     fetch(missing, 404)
 fetch("/.env", 403)
 print(f"HTTP, recursos, {len(HEADERS)} cabeceras, informes y SHA-256: verificados.")
