@@ -1,0 +1,39 @@
+import {chromium} from "playwright";
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import assert from "node:assert/strict";
+const root=path.resolve("public");
+const cfg=JSON.parse(fs.readFileSync("vercel.json","utf8"));
+const types={".html":"text/html",".mjs":"text/javascript",".js":"text/javascript",".css":"text/css",".wasm":"application/wasm"};
+const server=http.createServer((req,res)=>{
+ const p=new URL(req.url,"http://127.0.0.1").pathname,f=path.resolve(root,"."+p);
+ if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return res.writeHead(404).end();
+ for(const r of cfg.headers)if(new RegExp("^"+r.source+"$").test(p))for(const h of r.headers)res.setHeader(h.key,h.value);
+ res.setHeader("Content-Type",types[path.extname(f)]||"application/octet-stream");
+ fs.createReadStream(f).pipe(res);
+});
+const stream="BT /F1 18 Tf 1 0 0 rg 60 780 Td (Editable title) Tj ET\nBT /F1 12 Tf 0 0 0 rg 60 750 Td (Native editable paragraph) Tj ET\n0 0 0 RG 1.5 w 60 720 m 540 720 l 60 680 m 540 680 l 60 640 m 540 640 l 60 640 m 60 720 l 300 640 m 300 720 l 540 640 m 540 720 l S\nBT /F1 12 Tf 70 700 Td (Column A) Tj ET\nBT /F1 12 Tf 310 700 Td (Column B) Tj ET\nBT /F1 12 Tf 70 660 Td (Value one) Tj ET\nBT /F1 12 Tf 310 660 Td (Value two) Tj ET\nq 80 0 0 60 60 550 cm /Im0 Do Q";
+const objects=["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Kids [3 0 R] /Count 1 >>","<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> /Contents 5 0 R >>","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>","<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream","<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 25 >>\nstream\nFF000000FF000000FFFFCC00>\nendstream"];
+let pdf="%PDF-1.4\n", offsets=[0];
+for(let i=0;i<objects.length;i++){offsets.push(pdf.length);pdf+=(i+1)+" 0 obj\n"+objects[i]+"\nendobj\n";}
+const xref=pdf.length;pdf+="xref\n0 "+offsets.length+"\n0000000000 65535 f \n"+offsets.slice(1).map(n=>String(n).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Size "+offsets.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n";
+await new Promise(r=>server.listen(0,"127.0.0.1",r));
+let browser;
+try{
+ browser=await chromium.launch({headless:true});const page=await browser.newPage();
+ page.on("pageerror",e=>console.error("PAGE ERROR",e.message));page.on("console",m=>console.log(m.type(),m.text().slice(0,300)));
+ await page.goto("http://127.0.0.1:"+server.address().port+"/dashboard/index.html");
+ const output=await page.evaluate(async pdf=>{
+  const {convertPdf}=await import("/dashboard/pdf-converter.mjs");
+  const result=await convertPdf(new File([pdf],"synthetic.pdf",{type:"application/pdf"}),"DOCX",document,console.log,"layout");
+  return Array.from(new Uint8Array(await result.blob.arrayBuffer()));
+ },pdf);
+ // Our ZIP stores entries uncompressed. Read actual local entries, not the central names.
+ const buf=Buffer.from(output), entries=new Map();let pos=0;
+ while(buf.readUInt32LE(pos)===0x04034b50){const len=buf.readUInt32LE(pos+18),n=buf.readUInt16LE(pos+26),extra=buf.readUInt16LE(pos+28);const name=buf.toString("utf8",pos+30,pos+30+n);const start=pos+30+n+extra;entries.set(name,buf.subarray(start,start+len));pos=start+len;}
+ const xml=entries.get("word/document.xml").toString("utf8");
+ assert.match(xml,/Editable title/);assert.match(xml,/Native editable paragraph/);assert.match(xml,/<w:tbl>/);assert.match(xml,/Column A/);assert.match(xml,/Value two/);assert.match(xml,/<w:drawing>/);
+ assert.ok([...entries.keys()].some(k=>k.startsWith("word/media/graphic")));assert.ok(![...entries.keys()].some(k=>k.startsWith("word/media/page")));
+ console.log("SUCCESS: native text, native table and separate image in DOCX",buf.length);
+}finally{if(browser)await browser.close();server.close();}
