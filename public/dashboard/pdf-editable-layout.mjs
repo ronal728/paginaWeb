@@ -75,6 +75,54 @@ export function detectGrids(data,width,height,scale){
  }
  return grids.filter((g,i)=>!grids.slice(0,i).some(a=>g.xs[0]<a.xs.at(-1)&&g.xs.at(-1)>a.xs[0]&&g.ys[0]<a.ys.at(-1)&&g.ys.at(-1)>a.ys[0]));
 }
+// Detect colored table rows without vertical rules and preserve complex vector drawings.
+export function shadedRegions(data,width,height,scale,items){
+ const pale=new Uint8Array(width*height),bands=[];
+ for(let i=0;i<pale.length;i++){const r=data[4*i],g=data[4*i+1],b=data[4*i+2],lo=Math.min(r,g,b);pale[i]=lo>=150&&lo<248&&Math.max(r,g,b)-lo>=5?1:0;}
+ for(let y=0;y<height;y++){
+  let a=-1,b=-1,count=0;const colors=new Map();
+  for(let x=0;x<width;x++){const j=y*width+x;if(!pale[j])continue;if(a<0)a=x;b=x;count++;const c=(data[j*4]<<16)|(data[j*4+1]<<8)|data[j*4+2];colors.set(c,(colors.get(c)||0)+1);}
+  if(count<width*.50||b-a<width*.55)continue;
+  let white=0,broken=false;for(let x=a;x<=b;x++){const j=(y*width+x)*4;if(Math.min(data[j],data[j+1],data[j+2])>=249){if(++white>5*scale){broken=true;break;}}else white=0;}
+  if(broken)continue;
+  let color=0,maximum=0;for(const [c,n] of colors)if(n>maximum){color=c;maximum=n;}
+  if(maximum<width*.40)continue;
+  const last=bands.at(-1);
+  if(last&&y-last.end<=3&&last.color===color){last.end=y;last.a=Math.min(last.a,a);last.b=Math.max(last.b,b);}
+  else bands.push({start:y,end:y,a,b,color});
+ }
+ const groups=[];for(const b of bands.filter(b=>b.end-b.start>=6*scale)){const g=groups.at(-1),first=g?.[0],last=g?.at(-1);if(g&&b.start-last.end<6*scale&&Math.abs(first.a-b.a)<8*scale&&Math.abs(first.b-b.b)<8*scale)g.push(b);else groups.push([b]);}
+ const grids=[];
+ for(const g of groups.filter(g=>g.length>=3&&g.length<=60)){
+  const left=g[0].a/scale,right=(g[0].b+1)/scale,top=g[0].start/scale,bottom=(g.at(-1).end+1)/scale;
+  const head=groupLines(items.filter(t=>t.y-t.size*.35>=top&&t.y-t.size*.35<(g[1].start/scale)&&t.x>=left-2&&t.x<right));
+  if(!head.length)continue;const parts=head[0].items,starts=[];let end=null;
+  for(const t of parts){if(end===null||t.x-end>Math.max(12,t.size*1.05))starts.push(t.x);end=t.x+t.w;}
+  if(starts.length<2||starts.length>8)continue;
+  const padding=Math.max(2,Math.min(12,starts[0]-left));
+  const xs=[left,...starts.slice(1).map(x=>x-padding),right],ys=[top,...g.slice(1).map((b,i)=>(b.start+g[i].end+1)/(2*scale)),bottom];
+  if(xs.some((x,i)=>i&&x-xs[i-1]<15))continue;
+  grids.push({xs,ys,colors:g.map(b=>b.color.toString(16).padStart(6,"0")),shaded:true});
+  for(let y=g[0].start;y<=g.at(-1).end;y++)pale.fill(0,y*width,(y+1)*width);
+ }
+ const groupsY=[];
+ for(let y=0;y<height;y++){let n=0;for(let x=0;x<width;x++)n+=pale[y*width+x];if(n<=width*.08)continue;const g=groupsY.at(-1);if(g&&y-g.end<32*scale)g.end=y;else groupsY.push({start:y,end:y});}
+ const figures=[];
+ for(const g of groupsY){
+  if(g.end-g.start<35*scale)continue;let a=width,b=0;
+  for(let y=g.start;y<=g.end;y++)for(let x=0;x<width;x++)if(pale[y*width+x]){a=Math.min(a,x);b=Math.max(b,x);}
+  if(b-a<width*.25)continue;
+  let left=a/scale,right=(b+1)/scale,top=g.start/scale,bottom=(g.end+1)/scale;
+  // Include labels at the same vertical positions, including labels beside a chart.
+  const labels=items.filter(t=>t.y-t.size*.35>=top&&t.y-t.size*.35<=bottom);
+  if(labels.length<3)continue;
+  for(const t of labels){left=Math.min(left,t.x);right=Math.max(right,t.x+t.w);top=Math.min(top,t.y-t.size);bottom=Math.max(bottom,t.y+2);}
+  left=Math.max(0,left-2);right=Math.min(width/scale,right+2);top=Math.max(0,top-2);bottom=Math.min(height/scale,bottom+2);
+  if(grids.some(a=>top<a.ys.at(-1)&&bottom>a.ys[0])||(right-left)*(bottom-top)>width*height/(scale*scale)*.76)continue;
+  figures.push({x:left,y:top,w:right-left,h:bottom-top});
+ }
+ return {grids,figures};
+}
 function imageBoxes(ops,OPS,viewport){
  let m=viewport.transform,stack=[],boxes=[];
  const imageOps=new Set([OPS.paintImageXObject,OPS.paintInlineImageXObject,OPS.paintJpegXObject].filter(Number.isInteger));
@@ -118,24 +166,26 @@ export async function reconstructPage(page,pdfjs,doc){
    const rgb=["r","g","b"].map(k=>Math.round(chroma.reduce((n,c)=>n+c[k],0)/chroma.length));
    t.color=rgb.map(n=>n.toString(16).padStart(2,"0")).join("");
   }
-  const grids=detectGrids(pixels,canvas.width,canvas.height,scale),used=new Set(),blocks=[];
+  const shaded=shadedRegions(pixels,canvas.width,canvas.height,scale,items),used=new Set(),blocks=[];
+  const grids=[...shaded.grids,...detectGrids(pixels,canvas.width,canvas.height,scale).filter(g=>!shaded.grids.some(a=>g.ys[0]<a.ys.at(-1)&&g.ys.at(-1)>a.ys[0]))];
   for(const g of grids){
    const cells=Array.from({length:g.ys.length-1},()=>Array.from({length:g.xs.length-1},()=>[]));let n=0;
    const matched=[];
    for(const t of items){if(used.has(t))continue;const x=t.x+Math.min(t.w/2,2),y=t.y-t.size*.35;const c=g.xs.findIndex((v,i)=>i<g.xs.length-1&&x>=v-1&&x<g.xs[i+1]),r=g.ys.findIndex((v,i)=>i<g.ys.length-1&&y>=v&&y<g.ys[i+1]);if(r>=0&&c>=0){cells[r][c].push(t);matched.push(t);n++}}
    if(n<4||cells.filter(row=>row.some(c=>c.length)).length<2)continue;
    for(const t of matched)used.add(t);
-   blocks.push({type:"table",x:g.xs[0],y:g.ys[0],bottom:g.ys.at(-1),widths:g.xs.slice(1).map((x,i)=>x-g.xs[i]),cells:cells.map(row=>row.map(groupLines))});
+   blocks.push({type:"table",x:g.xs[0],y:g.ys[0],bottom:g.ys.at(-1),widths:g.xs.slice(1).map((x,i)=>x-g.xs[i]),cells:cells.map(row=>row.map(groupLines)),colors:g.colors,shaded:g.shaded});
   }
-  const free=groupLines(items.filter(t=>!used.has(t)));const typical=free.map(r=>r.size).sort((a,b)=>a-b)[Math.floor(free.length/2)]||11;
-  for(const row of free){const label=row.items.map(t=>t.text).join(" ");if(/^\s*\d+(?:\.\d+)*\s+\S/.test(label)&&row.size>=typical*1.08&&label.length<110)for(const t of row.items)t.bold=true;blocks.push({type:"line",...row,y:row.y-row.size,bottom:row.y});}
   const ops=await page.getOperatorList();
-  for(const b of imageBoxes(ops,pdfjs.OPS,vp)){
+  for(const b of [...shaded.figures.map(b=>({...b,vector:true})),...imageBoxes(ops,pdfjs.OPS,vp)]){
    // Don't duplicate selectable text by rasterizing a region that contains it.
-   if(items.some(t=>t.x<b.x+b.w&&t.x+t.w>b.x&&t.y>b.y&&t.y-t.size<b.y+b.h))continue;
+   if(!b.vector&&items.some(t=>t.x<b.x+b.w&&t.x+t.w>b.x&&t.y>b.y&&t.y-t.size<b.y+b.h))continue;
+   if(b.vector)for(const t of items)if(t.x>=b.x-2&&t.x+t.w<=b.x+b.w+2&&t.y-t.size*.35>=b.y&&t.y-t.size*.35<=b.y+b.h)used.add(t);
    const crop=doc.createElement("canvas");crop.width=Math.max(1,Math.floor(b.w*scale));crop.height=Math.max(1,Math.floor(b.h*scale));
    try{crop.getContext("2d").drawImage(canvas,b.x*scale,b.y*scale,b.w*scale,b.h*scale,0,0,crop.width,crop.height);const blob=await new Promise((resolve,reject)=>crop.toBlob(x=>x?resolve(x):reject(Error("Imagen no disponible")),"image/png"));blocks.push({type:"image",...b,bottom:b.y+b.h,bytes:new Uint8Array(await blob.arrayBuffer())});}finally{crop.width=0;crop.height=0;}
   }
+  const free=groupLines(items.filter(t=>!used.has(t)));const typical=free.map(r=>r.size).sort((a,b)=>a-b)[Math.floor(free.length/2)]||11;
+  for(const row of free){const label=row.items.map(t=>t.text).join(" ");if(/^\s*\d+(?:\.\d+)*\s+\S/.test(label)&&row.size>=typical*1.08&&label.length<110)for(const t of row.items)t.bold=true;blocks.push({type:"line",...row,y:row.y-row.size,bottom:row.y});}
   return {width:vp.width,height:vp.height,blocks:blocks.sort((a,b)=>a.y-b.y||a.x-b.x),chars:items.reduce((n,t)=>n+t.text.length,0)};
  }finally{canvas.width=0;canvas.height=0;}
 }
@@ -222,7 +272,7 @@ export function editableLayoutDocx(pages){
    else if(b.type==="table"){
     if(gap>3)body.push('<w:p><w:pPr><w:spacing w:before="0" w:after="'+tw(gap)+'" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr></w:p>');
     const widths=b.widths.map(x=>tw(x*Math.min(1,Math.max(1,usable-Math.max(0,b.x-left))/b.widths.reduce((a,c)=>a+c,0))));
-    body.push('<w:tbl><w:tblPr><w:tblW w:w="'+widths.reduce((a,c)=>a+c,0)+'" w:type="dxa"/><w:tblInd w:w="'+tw(Math.max(0,b.x-left))+'" w:type="dxa"/><w:tblBorders>'+["top","left","bottom","right","insideH","insideV"].map(k=>'<w:'+k+' w:val="single" w:sz="4" w:color="777777"/>').join("")+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="30" w:type="dxa"/><w:left w:w="45" w:type="dxa"/><w:bottom w:w="30" w:type="dxa"/><w:right w:w="45" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join("")+'</w:tblGrid>'+b.cells.map(row=>'<w:tr>'+row.map((cell,c)=>'<w:tc><w:tcPr><w:tcW w:w="'+widths[c]+'" w:type="dxa"/></w:tcPr>'+(cell.length?para({rows:cell,x:0,size:Math.max(...cell.map(r=>r.size))},0,0,true):'<w:p/>')+'</w:tc>').join("")+'</w:tr>').join("")+'</w:tbl>');
+    body.push('<w:tbl><w:tblPr><w:tblW w:w="'+widths.reduce((a,c)=>a+c,0)+'" w:type="dxa"/><w:tblInd w:w="'+tw(Math.max(0,b.x-left))+'" w:type="dxa"/><w:tblBorders>'+["top","left","bottom","right","insideH","insideV"].map(k=>'<w:'+k+' w:val="single" w:sz="4" w:color="'+(b.shaded?"D9D5CC":"777777")+'"/>').join("")+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="30" w:type="dxa"/><w:left w:w="45" w:type="dxa"/><w:bottom w:w="30" w:type="dxa"/><w:right w:w="45" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join("")+'</w:tblGrid>'+b.cells.map((row,ri)=>'<w:tr>'+row.map((cell,c)=>'<w:tc><w:tcPr><w:tcW w:w="'+widths[c]+'" w:type="dxa"/>'+(b.colors?.[ri]?'<w:shd w:val="clear" w:fill="'+b.colors[ri]+'"/>':"")+'</w:tcPr>'+(cell.length?para({rows:cell,x:0,size:Math.max(...cell.map(r=>r.size))},0,0,true):'<w:p/>')+'</w:tc>').join("")+'</w:tr>').join("")+'</w:tbl>');
    }else if(b.type==="image"){
     id++;const name="graphic"+id+".png";files.push(["word/media/"+name,b.bytes]);rels.push('<Relationship Id="rId'+id+'" Type="'+R+'/image" Target="media/'+name+'"/>');
     const ratio=Math.min(1,Math.max(1,usable-Math.max(0,b.x-left))/b.w),cx=Math.round(b.w*ratio*12700),cy=Math.round(b.h*ratio*12700);
