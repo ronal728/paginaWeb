@@ -385,15 +385,39 @@ function para(row,left=0,before=0,cell=false,known=null){
  const line=tw(size*1.12);
  return '<w:p><w:pPr><w:spacing w:before="'+tw(before)+'" w:after="0" w:line="'+line+'" w:lineRule="atLeast"/><w:ind w:left="'+tw(indent)+'" w:right="'+tw(right)+'"'+(hanging?' w:hanging="'+tw(hanging)+'"':'')+'/><w:jc w:val="'+align+'"/><w:keepNext w:val="0"/><w:keepLines w:val="0"/><w:widowControl w:val="0"/><w:rPr><w:sz w:val="'+Math.round(size*2)+'"/></w:rPr></w:pPr>'+paragraphRuns(rows,cell||rows.length>1||row.list,known)+'</w:p>';
 }
-function definitionCell(rows,known){
- const base=Math.min(...rows.map(r=>r.x)),groups=[];let current=[];
- for(const row of rows){
-  const last=current.at(-1);
-  if(last&&(row.x-base>Math.max(8,row.size*.9)||row.y-last.y>Math.max(20,row.size*1.65))){groups.push(current);current=[];}
-  current.push(row);
+// Definition lists are prose, not tables. Reconstruct native paragraphs with
+// a hanging indent and a tab stop at the original description column.
+function definitionParagraphs(block,pageWidth,left,gap,known){
+ const xml=[];
+ const indent=Math.max(0,block.x+block.widths[0]+2-left);
+ const labelIndent=Math.max(0,block.x+2-left);
+ const right=Math.max(0,pageWidth-left-block.x-block.widths.reduce((a,b)=>a+b,0));
+ for(let i=0;i<block.cells.length;i++){
+  const [label,description]=block.cells[i];if(!label.length||!description.length)continue;
+  const base=Math.min(...description.map(r=>r.x)),groups=[];let current=[];
+  for(const row of description){
+   const last=current.at(-1);
+   if(last&&(row.x-base>Math.max(8,row.size*.9)||row.y-last.y>Math.max(20,row.size*1.65))){groups.push(current);current=[];}
+   current.push(row);
+  }
+  if(current.length)groups.push(current);
+  const size=Math.max(...label.map(r=>r.size),...description.map(r=>r.size));
+  const before=i===0?gap:Math.max(0,label[0].y-block.cells[i-1][1].at(-1).y-size*1.12);
+  const hanging=Math.max(0,indent-labelIndent);
+  // Keep labels that originally occupied their own line separate; never force
+  // a long label through a tab stop or a narrow artificial cell.
+  const inline=label.length===1&&Math.abs(label[0].y-description[0].y)<=Math.max(2,size*.3)&&label[0].right+3<=base;
+  function props(space,start,hang=0,tab=false,first=0,align="both"){
+   return '<w:pPr>'+(tab?'<w:tabs><w:tab w:val="left" w:pos="'+tw(indent)+'"/></w:tabs>':'')+'<w:spacing w:before="'+tw(space)+'" w:after="0" w:line="'+tw(size*1.12)+'" w:lineRule="atLeast"/><w:ind w:left="'+tw(start)+'" w:right="'+tw(right)+'"'+(hang?' w:hanging="'+tw(hang)+'"':first?' w:firstLine="'+tw(first)+'"':'')+'/><w:jc w:val="'+align+'"/><w:widowControl w:val="0"/><w:rPr><w:sz w:val="'+Math.round(size*2)+'"/></w:rPr></w:pPr>';
+  }
+  if(!inline)xml.push('<w:p>'+props(before,labelIndent,0,false,0,"left")+paragraphRuns(label,true,known)+'</w:p>');
+  for(let j=0;j<groups.length;j++){
+   const g=groups[j],joined=paragraphRuns(g,true,known);
+   if(j===0&&inline)xml.push('<w:p>'+props(before,indent,hanging,true)+paragraphRuns(label,true,known)+'<w:r><w:tab/></w:r>'+joined+'</w:p>');
+   else xml.push('<w:p>'+props(j?2:0,indent,0,false,Math.max(0,g[0].x-base))+joined+'</w:p>');
+  }
  }
- if(current.length)groups.push(current);
- return groups.map((g,i)=>para({rows:g,x:0,align:"both",size:Math.max(...g.map(r=>r.size))},0,i?2:0,true,known)).join("");
+ return xml.join("");
 }
 export function editableLayoutDocx(pages,dictionary=new Set()){
  if(!pages.length||pages.length>50)throw Error("Páginas inválidas.");
@@ -408,10 +432,11 @@ export function editableLayoutDocx(pages,dictionary=new Set()){
   for(const b of blocks){
    const gap=Math.min(100,Math.max(0,b.y-prev-3));
    if(b.type==="paragraph")body.push(para({...b,pageWidth:p.width},left,gap,false,known));
+   else if(b.type==="table"&&b.definition)body.push(definitionParagraphs(b,p.width,left,gap,known));
    else if(b.type==="table"){
     if(gap>3)body.push('<w:p><w:pPr><w:spacing w:before="0" w:after="'+tw(gap)+'" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr></w:p>');
     const widths=b.widths.map(x=>tw(x*Math.min(1,Math.max(1,usable-Math.max(0,b.x-left))/b.widths.reduce((a,c)=>a+c,0))));
-    body.push('<w:tbl><w:tblPr><w:tblW w:w="'+widths.reduce((a,c)=>a+c,0)+'" w:type="dxa"/><w:tblInd w:w="'+tw(Math.max(0,b.x-left))+'" w:type="dxa"/><w:tblBorders>'+["top","left","bottom","right","insideH","insideV"].map(k=>b.definition?'<w:'+k+' w:val="nil"/>':'<w:'+k+' w:val="single" w:sz="4" w:color="'+(b.shaded?"D9D5CC":"777777")+'"/>').join("")+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="30" w:type="dxa"/><w:left w:w="45" w:type="dxa"/><w:bottom w:w="30" w:type="dxa"/><w:right w:w="45" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join("")+'</w:tblGrid>'+b.cells.map((row,ri)=>'<w:tr>'+row.map((cell,c)=>'<w:tc><w:tcPr><w:tcW w:w="'+widths[c]+'" w:type="dxa"/>'+(b.colors?.[ri]?'<w:shd w:val="clear" w:fill="'+b.colors[ri]+'"/>':"")+'</w:tcPr>'+(cell.length?(b.definition&&c===1?definitionCell(cell,known):para({rows:cell,x:0,align:"left",size:Math.max(...cell.map(r=>r.size))},0,0,true,known)):'<w:p/>')+'</w:tc>').join("")+'</w:tr>').join("")+'</w:tbl>');
+    body.push('<w:tbl><w:tblPr><w:tblW w:w="'+widths.reduce((a,c)=>a+c,0)+'" w:type="dxa"/><w:tblInd w:w="'+tw(Math.max(0,b.x-left))+'" w:type="dxa"/><w:tblBorders>'+["top","left","bottom","right","insideH","insideV"].map(k=>b.definition?'<w:'+k+' w:val="nil"/>':'<w:'+k+' w:val="single" w:sz="4" w:color="'+(b.shaded?"D9D5CC":"777777")+'"/>').join("")+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="30" w:type="dxa"/><w:left w:w="45" w:type="dxa"/><w:bottom w:w="30" w:type="dxa"/><w:right w:w="45" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join("")+'</w:tblGrid>'+b.cells.map((row,ri)=>'<w:tr>'+row.map((cell,c)=>'<w:tc><w:tcPr><w:tcW w:w="'+widths[c]+'" w:type="dxa"/>'+(b.colors?.[ri]?'<w:shd w:val="clear" w:fill="'+b.colors[ri]+'"/>':"")+'</w:tcPr>'+(cell.length?para({rows:cell,x:0,align:"left",size:Math.max(...cell.map(r=>r.size))},0,0,true,known):'<w:p/>')+'</w:tc>').join("")+'</w:tr>').join("")+'</w:tbl>');
    }else if(b.type==="image"){
     id++;const name="graphic"+id+".png";files.push(["word/media/"+name,b.bytes]);rels.push('<Relationship Id="rId'+id+'" Type="'+R+'/image" Target="media/'+name+'"/>');
     const ratio=Math.min(1,Math.max(1,usable-Math.max(0,b.x-left))/b.w),cx=Math.round(b.w*ratio*12700),cy=Math.round(b.h*ratio*12700);
