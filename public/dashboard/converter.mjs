@@ -12,6 +12,8 @@ export function installConverter(win){
  const office=createOfficeEngine(win,message=>status(message));
  const usesOffice=(s,t)=>!local&&officePair(s,t);
  const activate=doc.createElement("button");activate.type="button";activate.className="cv-primary";activate.textContent="Activar motor Word a PDF";convert.before(activate);
+ let activating=false;
+ const cancel=doc.createElement("button");cancel.type="button";cancel.className="link";cancel.textContent="Cancelar activación";cancel.hidden=true;activate.after(cancel);cancel.addEventListener("click",()=>office.cancel());
  const needsOCR=(s,t)=>s==="PDF"&&t==="DOCX"&&fidelity.value==="ocr";
  const useLocal=(s,t)=>needsOCR(s,t)||!available(s,t);
  const isReady=(s,t)=>usesOffice(s,t)?office.ready:useLocal(s,t)?localPairs.has(s+":"+t):available(s,t);
@@ -22,7 +24,7 @@ export function installConverter(win){
  function status(text,error=false){$("cv-result").textContent=text;$("cv-result").dataset.error=String(error)}
  function refresh(){
   const ready=isReady(from.value,to.value),officeSelected=usesOffice(from.value,to.value);
-  activate.hidden=!officeSelected||office.ready;activate.disabled=busy||!officeCompatible(win);
+  activate.hidden=!officeSelected||office.ready||activating;activate.disabled=busy||!officeCompatible(win);cancel.hidden=!activating;
   $("cv-fidelity-box").hidden=!(from.value==="PDF"&&to.value==="DOCX");
   for(const opt of to.options)opt.textContent=(names[opt.value]||opt.value)+(isReady(from.value,opt.value)?"":usesOffice(from.value,opt.value)?" · activar motor web":" · requiere motor local");
   icon($("cv-from-icon"),from.value);icon($("cv-to-icon"),to.value);
@@ -33,15 +35,15 @@ export function installConverter(win){
   let valid=false;try{validateFile(file,from.value);valid=true}catch{}
   convert.disabled=busy||!ready||!valid;
   $("cv-file-status").textContent=file?(valid?"Archivo seleccionado localmente.":"El archivo no coincide con el formato seleccionado."):"Selecciona o arrastra un archivo.";
-  convert.textContent=busy?"Convirtiendo…":!ready?(officeSelected?"Activa primero el motor web":"Conversión aún no disponible"):!valid?"Selecciona un archivo para convertir":"⟳ Convertir archivo";
+  convert.textContent=activating?"Preparando motor Office…":busy?"Convirtiendo…":!ready?(officeSelected?"Activa primero el motor web":"Conversión aún no disponible"):!valid?"Selecciona un archivo para convertir":"⟳ Convertir archivo";
   for(const b of doc.querySelectorAll("[data-cv-pair]")){const [s,t]=b.dataset.cvPair.split(":");b.setAttribute("aria-pressed",String(b.dataset.cvPair===from.value+":"+to.value));const label=b.querySelector(".cv-availability");if(label)label.textContent=s==="PDF"&&t==="DOCX"?"Visual o editable":available(s,t)?"Local":usesOffice(s,t)?office.ready?"Motor web activo":"Motor web experimental":localPairs.has(s+":"+t)?"Motor activo":"Motor local";}
  }
  activate.addEventListener("click",async()=>{
   if(busy||!officeCompatible(win)||!usesOffice(from.value,to.value))return;
-  busy=true;refresh();status("Descargando y verificando motor Office…");
+  busy=true;activating=true;for(const control of [from,to,input,fidelity,$("cv-swap"),$("cv-remove")])control.disabled=true;refresh();status("Descargando y verificando motor Office…");
   try{await office.activate();status("Motor verificado. Selecciona tu Word y pulsa Convertir archivo.");}
   catch(error){status("No se pudo activar el motor web: "+(error instanceof Error?error.message:"error desconocido"),true)}
-  finally{busy=false;refresh()}
+  finally{activating=false;busy=false;for(const control of [from,to,input,fidelity,$("cv-swap"),$("cv-remove")])control.disabled=false;refresh()}
  });
  function choose(cat,source,target){if(busy)return;category=cat;for(const b of doc.querySelectorAll("[data-cv-cat]"))b.setAttribute("aria-pressed",String(b.dataset.cvCat===cat));setOptions(from,categories[cat],source);setOptions(to,outputs[from.value]||[],target);status("");refresh()}
  for(const b of doc.querySelectorAll("[data-cv-cat]"))b.addEventListener("click",()=>choose(b.dataset.cvCat));
