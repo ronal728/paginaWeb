@@ -1,0 +1,6 @@
+FROM docker.io/library/debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw poppler-utils tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng python3 python3-pil python3-venv python3-lxml python3-xlsxwriter python3-typing-extensions fonts-liberation fonts-dejavu-core fonts-crosextra-carlito fonts-crosextra-caladea && rm -rf /var/lib/apt/lists/*
+RUN python3 -m venv --system-site-packages /opt/venv && printf "%s\n" "python-pptx==1.0.2 --hash=sha256:160838e0b8565a8b1f67947675886e9fea18aa5e795db7ae531606d68e785cba" > /tmp/requirements.txt && /opt/venv/bin/pip install --no-deps --require-hashes --only-binary=:all: -r /tmp/requirements.txt && /opt/venv/bin/python -c "import pptx, PIL" && rm /tmp/requirements.txt
+COPY worker.py /opt/cyberdefense/worker.py
+ENV HOME=/tmp XDG_CONFIG_HOME=/tmp XDG_CACHE_HOME=/tmp
+ENTRYPOINT ["/opt/venv/bin/python","/opt/cyberdefense/worker.py"]
