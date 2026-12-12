@@ -1,0 +1,87 @@
+name: Office WASM browser smoke test
+on:
+  push:
+    branches: [feat/office-wasm-validation]
+    paths:
+      - '.github/workflows/office-wasm-browser.yml'
+      - 'scripts/prepare-office-engine.cjs'
+      - 'public/dashboard/office-engine.mjs'
+      - 'public/dashboard/converter.mjs'
+      - 'vercel.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: office-wasm-browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b48717dadae8bdf8c9ef3d26841
+        with:
+          persist-credentials: false
+      - name: Prepare pinned WASM engine
+        run: node scripts/prepare-office-engine.cjs
+      - name: Install Chromium test runner
+        run: |
+          npm install --no-save --ignore-scripts --package-lock=false playwright@1.57.0
+          ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Real local Word to PDF conversion with synthetic document
+        run: |
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import http from 'node:http';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import os from 'node:os';
+          const config=JSON.parse(fs.readFileSync('vercel.json','utf8'));
+          const root=path.resolve('public');
+          const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.wasm':'application/wasm','.data':'application/octet-stream','.css':'text/css','.json':'application/json'};
+          const server=http.createServer((req,res)=>{
+            const p=new URL(req.url,'http://127.0.0.1').pathname;
+            const file=path.resolve(root,'.'+p);
+            if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404).end();return;}
+            for(const rule of config.headers)if(new RegExp('^'+rule.source+'$').test(p))for(const h of rule.headers)res.setHeader(h.key,h.value);
+            res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');
+            res.setHeader('Content-Length',fs.statSync(file).size);
+            if(req.method==='HEAD')res.end();else fs.createReadStream(file).pipe(res);
+          });
+          await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+          let browser;
+          try{
+            browser=await chromium.launch({headless:true});
+            const page=await browser.newPage();
+            page.on('console',m=>console.log('BROWSER',m.type(),m.text().slice(0,1000)));
+            page.on('pageerror',e=>console.error('PAGE ERROR',e.message));
+            page.on('requestfailed',r=>console.error('REQUEST FAILED',r.url(),r.failure()?.errorText));
+            await page.goto('http://127.0.0.1:'+server.address().port+'/dashboard/index.html');
+            const result=await page.evaluate(async()=>{
+              if(!crossOriginIsolated)throw Error('Missing cross-origin isolation');
+              const {createOfficeEngine}=await import('/dashboard/office-engine.mjs');
+              const {textDocx}=await import('/dashboard/document-zip.mjs');
+              const engine=createOfficeEngine(window,s=>console.log('OFFICE PHASE',s));
+              const marker='CyberDefense smoke test 2026';
+              const doc=new File([textDocx([marker])],'synthetic.docx',{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+              try{
+                await engine.activate();
+                const pdf=await engine.convert(doc);
+                return {ready:engine.ready,mime:pdf.type,bytes:Array.from(new Uint8Array(await pdf.arrayBuffer()))};
+              } finally{engine.stop();}
+            });
+            assert.equal(result.ready,true);assert.equal(result.mime,'application/pdf');
+            const pdf=Buffer.from(result.bytes);
+            assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
+            const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'office-smoke-'));
+            try{
+              const out=path.join(tmp,'synthetic.pdf');fs.writeFileSync(out,pdf);
+              // Ubuntu standard runner may not ship poppler; verify text when available.
+              try{const text=execFileSync('pdftotext',[out,'-'],{encoding:'utf8'});assert.match(text,/CyberDefense smoke test 2026/);}
+              catch(e){if(e.code!=='ENOENT')throw e;console.log('pdftotext unavailable; verified PDF header and engine result only');}
+            }finally{fs.rmSync(tmp,{recursive:true,force:true});}
+            console.log('SUCCESS: generated PDF bytes:',pdf.length);
+          }finally{if(browser)await browser.close();server.close();}
+          JS
