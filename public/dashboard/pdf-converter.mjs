@@ -35,7 +35,21 @@ export async function convertPdf(file,target,doc,progress=()=>{},mode="layout"){
     }
    }finally{page.cleanup()}
   }
-  if(layout)return {blob:editableLayoutDocx(pages),extension:"docx"};
+  if(layout){
+   progress("Reconstruyendo párrafos y tablas editables…");
+   const words=new Set();
+   try{
+    const response=await fetch(new URL("dictionary-es/index.dic",base),{credentials:"same-origin",redirect:"error",signal:AbortSignal.timeout(10000)});
+    if(response.ok){
+     const value=await response.text();
+     if(value.length<2_000_000&&/^\uFEFF?\d+\s*[\r\n]/.test(value))for(const line of value.split(/\r?\n/).slice(1)){
+      const word=line.split(/[\/\s]/,1)[0];
+      if(/^\p{Ll}{2,}(?:-\p{Ll}{2,})*$/u.test(word))words.add(word);
+     }
+    }
+   }catch{/* Optional data: fall back to words in the source document. */}
+   return {blob:editableLayoutDocx(pages,words),extension:"docx"};
+  }
   if(visual)return {blob:visualDocx(pages),extension:"docx"};
   if(textMode){
    if(!pages.some(t=>t.trim()))throw Error("Este PDF no contiene texto extraíble. Requiere OCR; usa PDF a imagen.");
