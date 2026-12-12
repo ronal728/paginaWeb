@@ -140,8 +140,73 @@ export async function reconstructPage(page,pdfjs,doc){
  }finally{canvas.width=0;canvas.height=0;}
 }
 const run=t=>'<w:r><w:rPr><w:rFonts w:ascii="'+esc(t.font||"Arial")+'" w:hAnsi="'+esc(t.font||"Arial")+'"/><w:sz w:val="'+Math.max(2,Math.round(t.size*2))+'"/>'+(t.bold?'<w:b/>':'')+(t.italic?'<w:i/>':'')+'<w:color w:val="'+(/^[0-9a-f]{6}$/i.test(t.color)?t.color:"000000")+'"/></w:rPr><w:t xml:space="preserve">'+esc(t.text)+'</w:t></w:r>';
-function runs(row){let end=null;return row.items.map(t=>{const gap=end===null?0:t.x-end;end=t.x+t.w;return (gap>t.size*.15?run({...t,text:" ".repeat(Math.min(12,Math.max(1,Math.round(gap/(t.size*.28))))) }):"")+run(t)}).join("");}
-function para(row,left=0,before=0,cell=false){const line=tw(row.size*1.10);return '<w:p><w:pPr><w:spacing w:before="'+tw(before)+'" w:after="0" w:line="'+line+'" w:lineRule="exact"/><w:ind w:left="'+tw(cell?0:Math.max(0,row.x-left))+'"/><w:keepNext w:val="0"/><w:keepLines w:val="0"/><w:widowControl w:val="0"/><w:rPr><w:sz w:val="'+Math.round(row.size*2)+'"/></w:rPr></w:pPr>'+runs(row)+'</w:p>';}
+const rowText=r=>r.items.map(t=>t.text).join(" ").trim();
+const marker=s=>/^(?:[•●▪◦‣–]\s*|\[\d{1,4}\]\s*)/.test(s);
+const heading=r=>r.items.every(t=>t.bold)&&rowText(r).length<120;
+const caption=r=>/^(?:Fig(?:ura)?\.?|Cuadro|Tabla|Figure)\s+\d/i.test(rowText(r));
+function bounds(blocks,width){
+ const rows=blocks.filter(b=>b.type==="line"&&b.right-b.x>width*.56&&!marker(rowText(b))&&!heading(b));
+ if(!rows.length)return {left:Math.max(18,width*.075),right:width-Math.max(18,width*.075)};
+ const xs=rows.map(r=>r.x).sort((a,b)=>a-b),rs=rows.map(r=>r.right).sort((a,b)=>a-b);
+ return {left:Math.max(18,xs[Math.floor(xs.length*.20)]),right:Math.min(width-18,rs[Math.floor((rs.length-1)*.88)])};
+}
+export function groupParagraphs(blocks,width,limits=bounds(blocks,width)){
+ const out=[];let current=null;
+ const flush=()=>{if(current){out.push(current);current=null;}};
+ for(const b of blocks){
+  if(b.type!=="line"){flush();out.push(b);continue;}
+  const t=rowText(b),span=b.right-b.x,center=Math.abs((b.x+b.right)/2-width/2)<width*.045&&span<(limits.right-limits.left)*.83&&b.x>limits.left+8&&!marker(t);
+  const special=heading(b)||caption(b)||center;
+  const starts=marker(t);
+  const last=current?.rows.at(-1);
+  const gap=last?b.bottom-last.bottom:0;
+  const sameSize=last&&Math.abs(b.size-last.size)<=Math.max(1.1,last.size*.12);
+  const typicalGap=last?Math.max(last.size,b.size):b.size;
+  const continuous=last&&gap>0&&gap<=typicalGap*1.45&&sameSize;
+  const nearLeft=last&&Math.abs(b.x-current.x)<=Math.max(4,b.size*.55);
+  const hanging=current?.list&&last&&b.x>=current.x-3&&b.x-current.x<=36;
+  const lineFull=last&&last.right>=limits.right-Math.max(15,last.size*1.5);
+  // Lists and references use hanging indentation; short last lines end a paragraph.
+  const continuation=continuous&&!starts&&!special&&!current.special&&(hanging||((nearLeft||Math.abs(b.x-last.x)<4)&&lineFull));
+  if(!continuation){flush();current={type:"paragraph",rows:[b],x:b.x,right:b.right,y:b.y,bottom:b.bottom,size:b.size,list:starts,special,align:center||caption(b)?"center":starts?"both":special?"left":(span>(limits.right-limits.left)*.72?"both":"left"),limits};}
+  else{current.rows.push(b);current.right=Math.max(current.right,b.right);current.bottom=b.bottom;if(current.rows.length>1)current.align="both";}
+ }
+ flush();return out;
+}
+function styledLine(row,compact=false){
+ const parts=[];let end=null;
+ for(const t of row.items){const gap=end===null?0:t.x-end;end=t.x+t.w;
+  const prev=parts.at(-1);
+  if(prev&&gap>t.size*.15&&!/\s$/.test(prev.text)&&!/^\s/.test(t.text))parts.push({...t,text:compact?" ":" ".repeat(Math.min(8,Math.max(1,Math.round(gap/(t.size*.28)))))});
+  parts.push({...t});
+ }return parts;
+}
+function paragraphRuns(rows,compact=true){
+ const parts=[];
+ for(const row of rows){
+  const next=styledLine(row,compact);
+  if(compact&&parts.length&&next.length){
+   const prev=parts.at(-1),first=next[0];
+   // Keep ambiguous real hyphens, but remove explicit soft hyphens at wrapped lines.
+   if(prev.text.endsWith("\u00ad"))prev.text=prev.text.slice(0,-1);
+   else if(!/[-‐\s]$/.test(prev.text)&&!/^\s/.test(first.text))parts.push({...first,text:" "});
+  }
+  parts.push(...next);
+ }
+ return parts.map(run).join("");
+}
+function para(row,left=0,before=0,cell=false){
+ const rows=row.rows||[row],size=Math.max(...rows.map(r=>r.size));
+ const align=cell?"left":row.align||"left";
+ const limits=row.limits;
+ let indent=cell||align==="center"?0:Math.max(0,row.x-left),right=0,hanging=0;
+ if(!cell&&align==="both"&&limits){
+  right=Math.max(0,(row.pageWidth||0)-left-limits.right);
+  if(row.list){hanging=Math.min(32,Math.max(9,rows[1]?rows[1].x-row.x:12));indent+=hanging;}
+ }
+ const line=tw(size*1.12);
+ return '<w:p><w:pPr><w:spacing w:before="'+tw(before)+'" w:after="0" w:line="'+line+'" w:lineRule="atLeast"/><w:ind w:left="'+tw(indent)+'" w:right="'+tw(right)+'"'+(hanging?' w:hanging="'+tw(hanging)+'"':'')+'/><w:jc w:val="'+align+'"/><w:keepNext w:val="0"/><w:keepLines w:val="0"/><w:widowControl w:val="0"/><w:rPr><w:sz w:val="'+Math.round(size*2)+'"/></w:rPr></w:pPr>'+paragraphRuns(rows,cell||rows.length>1||row.list)+'</w:p>';
+}
 export function editableLayoutDocx(pages){
  if(!pages.length||pages.length>50)throw Error("Páginas inválidas.");
  const files=[],rels=[],body=[];let id=0,hasFooter=false;
@@ -150,14 +215,14 @@ export function editableLayoutDocx(pages){
   const left=18,right=18,usable=p.width-left-right;let prev=18;
   const footer=p.blocks.find(b=>b.type==="line"&&b.y>p.height*.89&&Math.abs((b.x+b.right)/2-p.width/2)<p.width*.12&&b.items.map(t=>t.text).join("").trim()===String(i+1));
   if(footer)hasFooter=true;
-  for(const b of p.blocks){
-   if(b===footer)continue;
+  const blocks=groupParagraphs(p.blocks.filter(b=>b!==footer),p.width);
+  for(const b of blocks){
    const gap=Math.min(100,Math.max(0,b.y-prev-3));
-   if(b.type==="line")body.push(para(b,left,gap));
+   if(b.type==="paragraph")body.push(para({...b,pageWidth:p.width},left,gap));
    else if(b.type==="table"){
     if(gap>3)body.push('<w:p><w:pPr><w:spacing w:before="0" w:after="'+tw(gap)+'" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr></w:p>');
-    const widths=b.widths.map(x=>tw(x*Math.min(1,usable/b.widths.reduce((a,c)=>a+c,0))));
-    body.push('<w:tbl><w:tblPr><w:tblW w:w="'+widths.reduce((a,c)=>a+c,0)+'" w:type="dxa"/><w:tblInd w:w="'+tw(Math.max(0,b.x-left))+'" w:type="dxa"/><w:tblBorders>'+["top","left","bottom","right","insideH","insideV"].map(k=>'<w:'+k+' w:val="single" w:sz="4" w:color="777777"/>').join("")+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="30" w:type="dxa"/><w:left w:w="45" w:type="dxa"/><w:bottom w:w="30" w:type="dxa"/><w:right w:w="45" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join("")+'</w:tblGrid>'+b.cells.map(row=>'<w:tr>'+row.map((cell,c)=>'<w:tc><w:tcPr><w:tcW w:w="'+widths[c]+'" w:type="dxa"/></w:tcPr>'+(cell.length?cell.map(r=>para(r,0,0,true)).join(""):'<w:p/>')+'</w:tc>').join("")+'</w:tr>').join("")+'</w:tbl>');
+    const widths=b.widths.map(x=>tw(x*Math.min(1,Math.max(1,usable-Math.max(0,b.x-left))/b.widths.reduce((a,c)=>a+c,0))));
+    body.push('<w:tbl><w:tblPr><w:tblW w:w="'+widths.reduce((a,c)=>a+c,0)+'" w:type="dxa"/><w:tblInd w:w="'+tw(Math.max(0,b.x-left))+'" w:type="dxa"/><w:tblBorders>'+["top","left","bottom","right","insideH","insideV"].map(k=>'<w:'+k+' w:val="single" w:sz="4" w:color="777777"/>').join("")+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="30" w:type="dxa"/><w:left w:w="45" w:type="dxa"/><w:bottom w:w="30" w:type="dxa"/><w:right w:w="45" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join("")+'</w:tblGrid>'+b.cells.map(row=>'<w:tr>'+row.map((cell,c)=>'<w:tc><w:tcPr><w:tcW w:w="'+widths[c]+'" w:type="dxa"/></w:tcPr>'+(cell.length?para({rows:cell,x:0,size:Math.max(...cell.map(r=>r.size))},0,0,true):'<w:p/>')+'</w:tc>').join("")+'</w:tr>').join("")+'</w:tbl>');
    }else if(b.type==="image"){
     id++;const name="graphic"+id+".png";files.push(["word/media/"+name,b.bytes]);rels.push('<Relationship Id="rId'+id+'" Type="'+R+'/image" Target="media/'+name+'"/>');
     const ratio=Math.min(1,Math.max(1,usable-Math.max(0,b.x-left))/b.w),cx=Math.round(b.w*ratio*12700),cy=Math.round(b.h*ratio*12700);
