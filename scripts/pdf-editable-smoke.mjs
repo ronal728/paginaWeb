@@ -3,6 +3,17 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
+// Check paragraph grouping and native Word alignment separately from PDF rendering.
+const {groupParagraphs,editableLayoutDocx}=await import("../public/dashboard/pdf-editable-layout.mjs");
+const makeRow=(text,x,right,y)=>({type:"line",x,right,y:y-11,bottom:y,size:11,items:[{text,x,w:right-x,size:11,font:"Arial",color:"000000"}]});
+const fixture=[makeRow("First line of a long paragraph",50,545,100),makeRow("continues on the next line.",50,270,113),makeRow("• First bullet has a long description",50,545,140),makeRow("with a hanging continuation.",66,310,153),makeRow("[1] First reference",50,545,180),makeRow("reference continuation",70,300,193)];
+const grouped=groupParagraphs(fixture,595,{left:50,right:545});
+assert.equal(grouped.length,3);assert.equal(grouped[0].rows.length,2);assert.equal(grouped[1].rows.length,2);assert.equal(grouped[2].rows.length,2);
+assert.equal(grouped[0].align,"both");assert.equal(grouped[1].list,true);
+const nativeXml=new TextDecoder().decode(await editableLayoutDocx([{width:595,height:842,chars:100,blocks:fixture}]).arrayBuffer());
+assert.match(nativeXml,/w:jc w:val="both"/);assert.match(nativeXml,/w:hanging="/);
+assert.match(nativeXml,/continues on the next line/);
+console.log("SUCCESS: paragraph reconstruction, justification and hanging indents");
 const root=path.resolve("public");
 const cfg=JSON.parse(fs.readFileSync("vercel.json","utf8"));
 const types={".html":"text/html",".mjs":"text/javascript",".js":"text/javascript",".css":"text/css",".wasm":"application/wasm"};
