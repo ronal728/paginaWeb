@@ -296,21 +296,34 @@ function styledLine(row,compact=false){
   parts.push({...t});
  }return parts;
 }
-function paragraphRuns(rows,compact=true){
+// Only change discretionary hyphens at original line boundaries, never internal terms.
+export function shouldJoinHyphen(left,right,known){
+ const a=left.match(/(?:^|[^\p{L}\p{N}_-])(\p{Ll}{2,})[-‐]$/u)?.[1];
+ const b=right.match(/^(\p{Ll}{2,})(?=$|[^\p{L}\p{N}_-])/u)?.[1];
+ if(!a||!b||!known)return false;
+ return known(a+b)&&!known(a+"-"+b)&&!(known(a)&&known(b));
+}
+export function documentWords(pages){
+ const set=new Set();
+ const add=rows=>{for(const row of rows)for(const w of rowText(row).matchAll(/(?<![\p{L}\p{N}_-])\p{Ll}{3,}(?![\p{L}\p{N}_-])/gu))set.add(w[0]);};
+ for(const p of pages)for(const b of p.blocks){if(b.type==="line")add([b]);else if(b.type==="table")for(const row of b.cells)for(const cell of row)add(cell);}
+ return set;
+}
+function paragraphRuns(rows,compact=true,known=null){
  const parts=[];
  for(const row of rows){
   const next=styledLine(row,compact);
   if(compact&&parts.length&&next.length){
    const prev=parts.at(-1),first=next[0];
-   // Keep ambiguous real hyphens, but remove explicit soft hyphens at wrapped lines.
-   if(prev.text.endsWith("\u00ad"))prev.text=prev.text.slice(0,-1);
+   const left=parts.slice(-12).map(t=>t.text).join(""),right=next.slice(0,12).map(t=>t.text).join("");
+   if(prev.text.endsWith("\u00ad")||shouldJoinHyphen(left,right,known))prev.text=prev.text.slice(0,-1);
    else if(!/[-‐\s]$/.test(prev.text)&&!/^\s/.test(first.text))parts.push({...first,text:" "});
   }
   parts.push(...next);
  }
  return parts.map(run).join("");
 }
-function para(row,left=0,before=0,cell=false){
+function para(row,left=0,before=0,cell=false,known=null){
  const rows=row.rows||[row],size=Math.max(...rows.map(r=>r.size));
  const align=cell?"left":row.align||"left";
  const limits=row.limits;
@@ -320,10 +333,11 @@ function para(row,left=0,before=0,cell=false){
   if(row.list){hanging=Math.min(32,Math.max(9,rows[1]?rows[1].x-row.x:12));indent+=hanging;}
  }
  const line=tw(size*1.12);
- return '<w:p><w:pPr><w:spacing w:before="'+tw(before)+'" w:after="0" w:line="'+line+'" w:lineRule="atLeast"/><w:ind w:left="'+tw(indent)+'" w:right="'+tw(right)+'"'+(hanging?' w:hanging="'+tw(hanging)+'"':'')+'/><w:jc w:val="'+align+'"/><w:keepNext w:val="0"/><w:keepLines w:val="0"/><w:widowControl w:val="0"/><w:rPr><w:sz w:val="'+Math.round(size*2)+'"/></w:rPr></w:pPr>'+paragraphRuns(rows,cell||rows.length>1||row.list)+'</w:p>';
+ return '<w:p><w:pPr><w:spacing w:before="'+tw(before)+'" w:after="0" w:line="'+line+'" w:lineRule="atLeast"/><w:ind w:left="'+tw(indent)+'" w:right="'+tw(right)+'"'+(hanging?' w:hanging="'+tw(hanging)+'"':'')+'/><w:jc w:val="'+align+'"/><w:keepNext w:val="0"/><w:keepLines w:val="0"/><w:widowControl w:val="0"/><w:rPr><w:sz w:val="'+Math.round(size*2)+'"/></w:rPr></w:pPr>'+paragraphRuns(rows,cell||rows.length>1||row.list,known)+'</w:p>';
 }
-export function editableLayoutDocx(pages){
+export function editableLayoutDocx(pages,dictionary=new Set()){
  if(!pages.length||pages.length>50)throw Error("Páginas inválidas.");
+ const vocabulary=documentWords(pages),known=w=>vocabulary.has(w)||dictionary.has(w);
  const files=[],rels=[],body=[];let id=0,hasFooter=false;
  for(let i=0;i<pages.length;i++){
   const p=pages[i];if(!p.chars)throw Error("No hay texto editable.");
@@ -333,11 +347,11 @@ export function editableLayoutDocx(pages){
   const blocks=groupParagraphs(p.blocks.filter(b=>b!==footer),p.width);
   for(const b of blocks){
    const gap=Math.min(100,Math.max(0,b.y-prev-3));
-   if(b.type==="paragraph")body.push(para({...b,pageWidth:p.width},left,gap));
+   if(b.type==="paragraph")body.push(para({...b,pageWidth:p.width},left,gap,false,known));
    else if(b.type==="table"){
     if(gap>3)body.push('<w:p><w:pPr><w:spacing w:before="0" w:after="'+tw(gap)+'" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr></w:p>');
     const widths=b.widths.map(x=>tw(x*Math.min(1,Math.max(1,usable-Math.max(0,b.x-left))/b.widths.reduce((a,c)=>a+c,0))));
-    body.push('<w:tbl><w:tblPr><w:tblW w:w="'+widths.reduce((a,c)=>a+c,0)+'" w:type="dxa"/><w:tblInd w:w="'+tw(Math.max(0,b.x-left))+'" w:type="dxa"/><w:tblBorders>'+["top","left","bottom","right","insideH","insideV"].map(k=>'<w:'+k+' w:val="single" w:sz="4" w:color="'+(b.shaded?"D9D5CC":"777777")+'"/>').join("")+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="30" w:type="dxa"/><w:left w:w="45" w:type="dxa"/><w:bottom w:w="30" w:type="dxa"/><w:right w:w="45" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join("")+'</w:tblGrid>'+b.cells.map((row,ri)=>'<w:tr>'+row.map((cell,c)=>'<w:tc><w:tcPr><w:tcW w:w="'+widths[c]+'" w:type="dxa"/>'+(b.colors?.[ri]?'<w:shd w:val="clear" w:fill="'+b.colors[ri]+'"/>':"")+'</w:tcPr>'+(cell.length?para({rows:cell,x:0,size:Math.max(...cell.map(r=>r.size))},0,0,true):'<w:p/>')+'</w:tc>').join("")+'</w:tr>').join("")+'</w:tbl>');
+    body.push('<w:tbl><w:tblPr><w:tblW w:w="'+widths.reduce((a,c)=>a+c,0)+'" w:type="dxa"/><w:tblInd w:w="'+tw(Math.max(0,b.x-left))+'" w:type="dxa"/><w:tblBorders>'+["top","left","bottom","right","insideH","insideV"].map(k=>'<w:'+k+' w:val="single" w:sz="4" w:color="'+(b.shaded?"D9D5CC":"777777")+'"/>').join("")+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="30" w:type="dxa"/><w:left w:w="45" w:type="dxa"/><w:bottom w:w="30" w:type="dxa"/><w:right w:w="45" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join("")+'</w:tblGrid>'+b.cells.map((row,ri)=>'<w:tr>'+row.map((cell,c)=>'<w:tc><w:tcPr><w:tcW w:w="'+widths[c]+'" w:type="dxa"/>'+(b.colors?.[ri]?'<w:shd w:val="clear" w:fill="'+b.colors[ri]+'"/>':"")+'</w:tcPr>'+(cell.length?para({rows:cell,x:0,size:Math.max(...cell.map(r=>r.size))},0,0,true,known):'<w:p/>')+'</w:tc>').join("")+'</w:tr>').join("")+'</w:tbl>');
    }else if(b.type==="image"){
     id++;const name="graphic"+id+".png";files.push(["word/media/"+name,b.bytes]);rels.push('<Relationship Id="rId'+id+'" Type="'+R+'/image" Target="media/'+name+'"/>');
     const ratio=Math.min(1,Math.max(1,usable-Math.max(0,b.x-left))/b.w),cx=Math.round(b.w*ratio*12700),cy=Math.round(b.h*ratio*12700);
