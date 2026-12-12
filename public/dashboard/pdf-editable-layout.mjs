@@ -1,0 +1,145 @@
+// Editable PDF reconstruction, using PDF.js coordinates and native OOXML.
+// Heuristics for left-to-right, predominantly horizontal documents.
+import {zipFiles} from "./document-zip.mjs";
+const esc=s=>String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const W="http://schemas.openxmlformats.org/wordprocessingml/2006/main", R="http://schemas.openxmlformats.org/officeDocument/2006/relationships", P="http://schemas.openxmlformats.org/package/2006/relationships";
+const tw=n=>Math.max(0,Math.round(n*20));
+const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+const point=(m,x,y)=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]];
+export function textGeometry(content,viewport){
+ const out=[];
+ for(const it of content.items){
+  if(typeof it.str!=="string"||!it.str.trim()||!it.transform)continue;
+  const m=mul(viewport.transform,it.transform),size=Math.hypot(m[2],m[3]);
+  if(!Number.isFinite(size)||size<1||size>150)continue;
+  const style=content.styles[it.fontName]||{}, family=style.fontFamily||"Arial", label=it.fontName+" "+family;
+  out.push({text:it.str,x:m[4],y:m[5],w:Math.max(0,it.width*viewport.scale),size,font:/serif/i.test(family)&&!/sans/i.test(family)?"Times New Roman":/mono/i.test(family)?"Courier New":"Arial",bold:/bold|black|heavy/i.test(label),italic:/italic|oblique/i.test(label)});
+ }
+ if(out.length>30000)throw Error("Página demasiado compleja para reconstrucción editable.");
+ return out;
+}
+export function groupLines(items){
+ const rows=[];
+ for(const item of [...items].sort((a,b)=>a.y-b.y||a.x-b.x)){
+  let row=rows.at(-1);
+  if(!row||Math.abs(item.y-row.y)>Math.max(1.5,Math.min(item.size,row.size)*.25)){row={y:item.y,size:item.size,items:[]};rows.push(row)}
+  row.items.push(item);row.size=Math.max(row.size,item.size);
+ }
+ for(const r of rows){r.items.sort((a,b)=>a.x-b.x);r.x=r.items[0].x;r.right=Math.max(...r.items.map(t=>t.x+t.w));}
+ return rows;
+}
+// Find rectangular ruled tables from repeated horizontal rules and matching vertical borders.
+// Only strong grid candidates are accepted, otherwise text stays in editable paragraphs.
+export function detectGrids(data,width,height,scale){
+ const dark=(x,y)=>{const i=(y*width+x)*4;return data[i]<185&&data[i+1]<185&&data[i+2]<185&&data[i+3]>100};
+ const lines=[],minimum=Math.max(30,Math.round(width*.20));
+ for(let y=0;y<height;y++){
+  let start=-1,last=-1;
+  for(let x=0;x<width;x++){
+   if(dark(x,y)){if(start<0)start=x;last=x;}
+   if(start>=0&&(x-last>2||x===width-1)){if(last-start>=minimum){const prev=lines.at(-1);if(!prev||y-prev.y>2||Math.abs(prev.a-start)>5||Math.abs(prev.b-last)>5)lines.push({y,a:start,b:last});}start=-1;last=-1}
+  }
+ }
+ const groups=[];
+ for(const l of lines){let g=groups.find(a=>Math.abs(a[0].a-l.a)<=5&&Math.abs(a[0].b-l.b)<=5);if(!g){g=[];groups.push(g)}g.push(l);}
+ const grids=[];
+ for(const g of groups){
+  if(g.length<3||g.length>60)continue;
+  const top=g[0].y,bottom=g.at(-1).y,left=g[0].a,right=g[0].b;
+  if(bottom-top<25||g.some((l,i)=>i&&l.y-g[i-1].y<5))continue;
+  const cols=[];
+  for(let x=Math.max(0,left-3);x<=Math.min(width-1,right+3);x++){
+   let hit=0;for(let y=top;y<=bottom;y++){if(dark(x,y))hit++}
+   if(hit/(bottom-top+1)>.86&&(!cols.length||x-cols.at(-1)>4))cols.push(x);
+  }
+  if(cols.length<3||cols.length>12||Math.abs(cols[0]-left)>6||Math.abs(cols.at(-1)-right)>6)continue;
+  grids.push({xs:cols.map(x=>x/scale),ys:g.map(l=>l.y/scale)});
+ }
+ return grids.filter((g,i)=>!grids.slice(0,i).some(a=>g.xs[0]<a.xs.at(-1)&&g.xs.at(-1)>a.xs[0]&&g.ys[0]<a.ys.at(-1)&&g.ys.at(-1)>a.ys[0]));
+}
+function imageBoxes(ops,OPS,viewport){
+ let m=viewport.transform,stack=[],boxes=[];
+ const imageOps=new Set([OPS.paintImageXObject,OPS.paintInlineImageXObject,OPS.paintJpegXObject].filter(Number.isInteger));
+ for(let i=0;i<ops.fnArray.length;i++){
+  const op=ops.fnArray[i],args=ops.argsArray[i]||[];
+  if(op===OPS.save)stack.push(m);
+  else if(op===OPS.restore)m=stack.pop()||viewport.transform;
+  else if(op===OPS.transform)m=mul(m,args);
+  else if(op===OPS.paintFormXObjectBegin){stack.push(m);if(args[0])m=mul(m,args[0]);}
+  else if(op===OPS.paintFormXObjectEnd)m=stack.pop()||viewport.transform;
+  else if(imageOps.has(op)){
+   const p=[[0,0],[0,1],[1,0],[1,1]].map(([x,y])=>point(m,x,y));
+   const x=Math.max(0,Math.min(...p.map(a=>a[0]))),y=Math.max(0,Math.min(...p.map(a=>a[1]))),right=Math.min(viewport.width,Math.max(...p.map(a=>a[0]))),bottom=Math.min(viewport.height,Math.max(...p.map(a=>a[1])));
+   if(right-x>=12&&bottom-y>=12&&(right-x)*(bottom-y)<viewport.width*viewport.height*.82)boxes.push({x,y,w:right-x,h:bottom-y});
+  }
+ }
+ return boxes.filter((b,i)=>!boxes.slice(0,i).some(a=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.w-b.w)+Math.abs(a.h-b.h)<5)).slice(0,35);
+}
+export async function reconstructPage(page,pdfjs,doc){
+ const vp=page.getViewport({scale:1}),text=await page.getTextContent({includeMarkedContent:false});
+ const items=textGeometry(text,vp);if(!items.length)throw Error("Una página no contiene texto seleccionable. Usa OCR o el modo visual; no se perderá silenciosamente.");
+ const scale=Math.min(1.6,2200/Math.max(vp.width,vp.height),Math.sqrt(3_500_000/(vp.width*vp.height)));
+ const canvas=doc.createElement("canvas"),v=page.getViewport({scale});canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);
+ const ctx=canvas.getContext("2d",{willReadFrequently:true});if(!ctx)throw Error("No se pudo reconstruir la página.");
+ try{
+  await page.render({canvasContext:ctx,canvas,viewport:v,annotationMode:pdfjs.AnnotationMode.DISABLE,background:"#ffffff"}).promise;
+  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+  // Infer dominant non-white color within the text run (approximate).
+  for(const t of items){
+   const counts=new Map();const x0=Math.max(0,Math.floor(t.x*scale)),x1=Math.min(canvas.width,Math.ceil((t.x+t.w)*scale)),y0=Math.max(0,Math.floor((t.y-t.size)*scale)),y1=Math.min(canvas.height,Math.ceil(t.y*scale));
+   for(let y=y0;y<y1;y+=2)for(let x=x0;x<x1;x+=2){const i=(y*canvas.width+x)*4,r=pixels[i],g=pixels[i+1],b=pixels[i+2];if(Math.max(r,g,b)>245||Math.min(r,g,b)>200)continue;const k=[r,g,b].map(n=>Math.round(n/32)*32).map(n=>Math.min(255,n).toString(16).padStart(2,"0")).join("");counts.set(k,(counts.get(k)||0)+1)}
+   t.color=[...counts].sort((a,b)=>b[1]-a[1])[0]?.[0]||"000000";
+  }
+  const grids=detectGrids(pixels,canvas.width,canvas.height,scale),used=new Set(),blocks=[];
+  for(const g of grids){
+   const cells=Array.from({length:g.ys.length-1},()=>Array.from({length:g.xs.length-1},()=>[]));let n=0;
+   const matched=[];
+   for(const t of items){if(used.has(t))continue;const x=t.x+Math.min(t.w/2,2),y=t.y-t.size*.35;const c=g.xs.findIndex((v,i)=>i<g.xs.length-1&&x>=v-1&&x<g.xs[i+1]),r=g.ys.findIndex((v,i)=>i<g.ys.length-1&&y>=v&&y<g.ys[i+1]);if(r>=0&&c>=0){cells[r][c].push(t);matched.push(t);n++}}
+   if(n<4||cells.filter(row=>row.some(c=>c.length)).length<2)continue;
+   for(const t of matched)used.add(t);
+   blocks.push({type:"table",x:g.xs[0],y:g.ys[0],bottom:g.ys.at(-1),widths:g.xs.slice(1).map((x,i)=>x-g.xs[i]),cells:cells.map(row=>row.map(groupLines))});
+  }
+  for(const row of groupLines(items.filter(t=>!used.has(t))))blocks.push({type:"line",...row,y:row.y-row.size,bottom:row.y});
+  const ops=await page.getOperatorList();
+  for(const b of imageBoxes(ops,pdfjs.OPS,vp)){
+   // Don't duplicate selectable text by rasterizing a region that contains it.
+   if(items.some(t=>t.x<b.x+b.w&&t.x+t.w>b.x&&t.y>b.y&&t.y-t.size<b.y+b.h))continue;
+   const crop=doc.createElement("canvas");crop.width=Math.max(1,Math.floor(b.w*scale));crop.height=Math.max(1,Math.floor(b.h*scale));
+   try{crop.getContext("2d").drawImage(canvas,b.x*scale,b.y*scale,b.w*scale,b.h*scale,0,0,crop.width,crop.height);const blob=await new Promise((resolve,reject)=>crop.toBlob(x=>x?resolve(x):reject(Error("Imagen no disponible")),"image/png"));blocks.push({type:"image",...b,bottom:b.y+b.h,bytes:new Uint8Array(await blob.arrayBuffer())});}finally{crop.width=0;crop.height=0;}
+  }
+  return {width:vp.width,height:vp.height,blocks:blocks.sort((a,b)=>a.y-b.y||a.x-b.x),chars:items.reduce((n,t)=>n+t.text.length,0)};
+ }finally{canvas.width=0;canvas.height=0;}
+}
+const run=t=>'<w:r><w:rPr><w:rFonts w:ascii="'+esc(t.font||"Arial")+'" w:hAnsi="'+esc(t.font||"Arial")+'"/><w:sz w:val="'+Math.max(2,Math.round(t.size*2))+'"/>'+(t.bold?'<w:b/>':'')+(t.italic?'<w:i/>':'')+'<w:color w:val="'+(/^[0-9a-f]{6}$/i.test(t.color)?t.color:"000000")+'"/></w:rPr><w:t xml:space="preserve">'+esc(t.text)+'</w:t></w:r>';
+function runs(row){let end=null;return row.items.map(t=>{const gap=end===null?0:t.x-end;end=t.x+t.w;return (gap>t.size*.15?run({...t,text:" ".repeat(Math.min(12,Math.max(1,Math.round(gap/(t.size*.28))))) }):"")+run(t)}).join("");}
+function para(row,left=0,before=0,cell=false){return '<w:p><w:pPr><w:spacing w:before="'+tw(before)+'" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="'+tw(cell?0:Math.max(0,row.x-left))+'"/><w:keepNext w:val="0"/><w:keepLines w:val="0"/></w:pPr>'+runs(row)+'</w:p>';}
+export function editableLayoutDocx(pages){
+ if(!pages.length||pages.length>50)throw Error("Páginas inválidas.");
+ const files=[],rels=[],body=[];let id=0;
+ for(let i=0;i<pages.length;i++){
+  const p=pages[i];if(!p.chars)throw Error("No hay texto editable.");
+  const left=18,right=18,usable=p.width-left-right;let prev=0;
+  for(const b of p.blocks){
+   const gap=Math.min(100,Math.max(0,b.y-prev-2));
+   if(b.type==="line")body.push(para(b,left,gap));
+   else if(b.type==="table"){
+    if(gap>3)body.push('<w:p><w:pPr><w:spacing w:before="0" w:after="'+tw(gap)+'"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr></w:p>');
+    const widths=b.widths.map(x=>tw(x*Math.min(1,usable/b.widths.reduce((a,c)=>a+c,0))));
+    body.push('<w:tbl><w:tblPr><w:tblW w:w="'+widths.reduce((a,c)=>a+c,0)+'" w:type="dxa"/><w:tblInd w:w="'+tw(Math.max(0,b.x-left))+'" w:type="dxa"/><w:tblBorders>'+["top","left","bottom","right","insideH","insideV"].map(k=>'<w:'+k+' w:val="single" w:sz="4" w:color="777777"/>').join("")+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="30" w:type="dxa"/><w:left w:w="45" w:type="dxa"/><w:bottom w:w="30" w:type="dxa"/><w:right w:w="45" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join("")+'</w:tblGrid>'+b.cells.map(row=>'<w:tr>'+row.map((cell,c)=>'<w:tc><w:tcPr><w:tcW w:w="'+widths[c]+'" w:type="dxa"/></w:tcPr>'+(cell.length?cell.map(r=>para(r,0,0,true)).join(""):'<w:p/>')+'</w:tc>').join("")+'</w:tr>').join("")+'</w:tbl>');
+   }else if(b.type==="image"){
+    id++;const name="graphic"+id+".png";files.push(["word/media/"+name,b.bytes]);rels.push('<Relationship Id="rId'+id+'" Type="'+R+'/image" Target="media/'+name+'"/>');
+    const ratio=Math.min(1,usable/b.w),cx=Math.round(b.w*ratio*12700),cy=Math.round(b.h*ratio*12700);
+    body.push('<w:p><w:pPr><w:spacing w:before="'+tw(gap)+'" w:after="0"/><w:ind w:left="'+tw(Math.max(0,b.x-left))+'"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+id+'" name="Imagen '+id+'"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="'+id+'" name="'+name+'"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId'+id+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>');
+   }
+   prev=Math.max(prev,b.bottom);
+  }
+  const sect='<w:sectPr><w:type w:val="nextPage"/><w:pgSz w:w="'+tw(p.width)+'" w:h="'+tw(p.height)+'"'+(p.width>p.height?' w:orient="landscape"':'')+'/><w:pgMar w:top="360" w:right="360" w:bottom="360" w:left="360" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>';
+  if(i===pages.length-1)body.push(sect);else body.push('<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:rPr><w:sz w:val="2"/></w:rPr>'+sect+'</w:pPr></w:p>');
+ }
+ return zipFiles([
+ ["[Content_Types].xml",'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
+ ["_rels/.rels",'<Relationships xmlns="'+P+'"><Relationship Id="rId1" Type="'+R+'/officeDocument" Target="word/document.xml"/></Relationships>'],
+ ["word/_rels/document.xml.rels",'<Relationships xmlns="'+P+'">'+rels.join("")+'</Relationships>'],
+ ["word/document.xml",'<w:document xmlns:w="'+W+'" xmlns:r="'+R+'" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>'+body.join("")+'</w:body></w:document>'],...files
+ ],"application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+}
