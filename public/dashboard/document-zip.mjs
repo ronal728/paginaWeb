@@ -33,16 +33,17 @@ export function visualDocx(pages){
  const files=[],rels=[],content=[];
  const relns="http://schemas.openxmlformats.org/package/2006/relationships";
  const office="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
- const sect=(w,h)=>'<w:sectPr><w:type w:val="nextPage"/><w:pgSz w:w="'+w+'" w:h="'+h+'"'+(w>h?' w:orient="landscape"':'')+'/><w:pgMar w:top="0" w:right="0" w:bottom="0" w:left="0" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>';
+ const sect=(w,h)=>'<w:sectPr><w:type w:val="nextPage"/><w:pgSz w:w="'+w+'" w:h="'+h+'"'+(w>h?' w:orient="landscape"':'')+'/><w:pgMar w:top="240" w:right="240" w:bottom="240" w:left="240" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>';
  for(let i=0;i<pages.length;i++){
   const p=pages[i],n=i+1;
   if(!Number.isFinite(p.width)||!Number.isFinite(p.height)||p.width<=0||p.height<=0)throw Error("Tamaño de página inválido.");
-  const factor=Math.min(1,1584/Math.max(p.width,p.height)),w=Math.max(20,Math.round(p.width*factor*20)),h=Math.max(60,Math.round(p.height*factor*20));
-  const ratio=Math.min(w*635/(p.width*12700),(h-40)*635/(p.height*12700)),cx=Math.round(p.width*12700*ratio),cy=Math.round(p.height*12700*ratio);
+  const factor=Math.min(1,1584/Math.max(p.width,p.height)),w=Math.max(720,Math.round(p.width*factor*20)),h=Math.max(960,Math.round(p.height*factor*20));
+  // Reserve page margins and room for the paragraph/section mark; exact line height clips inline images in Word.
+  const ratio=Math.min((w-480)*635/(p.width*12700),(h-720)*635/(p.height*12700)),cx=Math.round(p.width*12700*ratio),cy=Math.round(p.height*12700*ratio);
   files.push(["word/media/page"+n+".png",p.bytes]);
   rels.push('<Relationship Id="rId'+n+'" Type="'+office+'/image" Target="media/page'+n+'.png"/>');
-  content.push('<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="'+Math.max(20,Math.ceil(cy/635))+'" w:lineRule="exact"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+n+'" name="Página '+n+'"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="'+n+'" name="Página '+n+'"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId'+n+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>');
-  if(i<pages.length-1)content.push('<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>'+sect(w,h)+'</w:pPr></w:p>');else content.push(sect(w,h));
+  content.push('<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/><w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr></w:pPr><w:r><w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+n+'" name="Página '+n+'"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="'+n+'" name="Página '+n+'"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId'+n+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>');
+  if(i<pages.length-1)content.push('<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr>'+sect(w,h)+'</w:pPr></w:p>');else content.push(sect(w,h));
  }
  return zipFiles([
  ["[Content_Types].xml",'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
