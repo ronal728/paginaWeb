@@ -1,5 +1,6 @@
 import {baseline,traffic,statistics,anomalies,events,findings} from "./model.mjs";
 import {createAnimatedContent} from "./animated-content.mjs";
+import {installClickSpark} from "./click-spark.mjs";
 const reveal = createAnimatedContent(window);
 const $ = id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node};
@@ -111,3 +112,5 @@ $("theme").addEventListener("click",toggleTheme);$("theme-settings").addEventLis
 renderMetrics();renderEvents();renderChart();renderVulnerabilities();renderAssets();
 reveal.show(document.querySelectorAll(".top, .notice, #overview .panel"));
 
+
+installClickSpark(window);
