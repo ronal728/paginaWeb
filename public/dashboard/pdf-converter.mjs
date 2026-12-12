@@ -1,8 +1,9 @@
 import {textDocx,zipFiles,visualDocx} from "./document-zip.mjs";
+import {reconstructPage,editableLayoutDocx} from "./pdf-editable-layout.mjs";
 export function extractPageText(items){
  let out="";for(const item of items){if(typeof item.str!=="string")continue;out+=item.str+(item.hasEOL?"\n":" ")}return out.trim();
 }
-export async function convertPdf(file,target,doc,progress=()=>{},mode="visual"){
+export async function convertPdf(file,target,doc,progress=()=>{},mode="layout"){
  const base=new URL("./vendor/pdfjs/",import.meta.url);
  const pdfjs=await import("./vendor/pdfjs/pdf.mjs");
  pdfjs.GlobalWorkerOptions.workerSrc=new URL("pdf.worker.mjs",base).href;
@@ -11,12 +12,13 @@ export async function convertPdf(file,target,doc,progress=()=>{},mode="visual"){
  try{
   const pdf=await task.promise;
   if(pdf.numPages>50)throw Error("El PDF supera el límite de 50 páginas.");
-  const visual=target==="DOCX"&&mode==="visual",textMode=!visual&&(target==="DOCX"||target==="TXT"),pages=[],images=[];let total=0;
+  const layout=target==="DOCX"&&mode==="layout",visual=target==="DOCX"&&mode==="visual",textMode=!layout&&!visual&&(target==="DOCX"||target==="TXT"),pages=[],images=[];let total=0;
   for(let i=1;i<=pdf.numPages;i++){
    progress("Procesando página "+i+" de "+pdf.numPages+"…");
    const page=await pdf.getPage(i);
    try{
-    if(textMode){
+    if(layout){const reconstructed=await reconstructPage(page,pdfjs,doc);total+=reconstructed.chars+reconstructed.blocks.reduce((n,b)=>n+(b.bytes?.length||0),0);if(total>45_000_000)throw Error("La salida supera el límite de tamaño.");pages.push(reconstructed);}
+    else if(textMode){
      const value=extractPageText((await page.getTextContent()).items);total+=value.length;
      if(total>2_000_000)throw Error("El texto supera el límite de salida.");pages.push(value);
     }else{
@@ -33,6 +35,7 @@ export async function convertPdf(file,target,doc,progress=()=>{},mode="visual"){
     }
    }finally{page.cleanup()}
   }
+  if(layout)return {blob:editableLayoutDocx(pages),extension:"docx"};
   if(visual)return {blob:visualDocx(pages),extension:"docx"};
   if(textMode){
    if(!pages.some(t=>t.trim()))throw Error("Este PDF no contiene texto extraíble. Requiere OCR; usa PDF a imagen.");
