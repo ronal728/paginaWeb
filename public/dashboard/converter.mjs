@@ -28,7 +28,7 @@ export function installConverter(win){
   convert.disabled=busy||!ready||!valid;
   $("cv-file-status").textContent=file?(valid?"Archivo seleccionado localmente.":"El archivo no coincide con el formato seleccionado."):"Selecciona o arrastra un archivo.";
   convert.textContent=busy?"Convirtiendo…":!ready?"Conversión aún no disponible":!valid?"Selecciona un archivo para convertir":"⟳ Convertir archivo";
-  for(const b of doc.querySelectorAll("[data-cv-pair]"))b.setAttribute("aria-pressed",String(b.dataset.cvPair===from.value+":"+to.value));
+  for(const b of doc.querySelectorAll("[data-cv-pair]")){const [s,t]=b.dataset.cvPair.split(":");b.setAttribute("aria-pressed",String(b.dataset.cvPair===from.value+":"+to.value));const label=b.querySelector(".cv-availability");if(label)label.textContent=s==="PDF"&&t==="DOCX"?"Visual o editable":available(s,t)?"Local":localPairs.has(s+":"+t)?"Motor activo":"Motor local";}
  }
  function choose(cat,source,target){if(busy)return;category=cat;for(const b of doc.querySelectorAll("[data-cv-cat]"))b.setAttribute("aria-pressed",String(b.dataset.cvCat===cat));setOptions(from,categories[cat],source);setOptions(to,outputs[from.value]||[],target);status("");refresh()}
  for(const b of doc.querySelectorAll("[data-cv-cat]"))b.addEventListener("click",()=>choose(b.dataset.cvCat));
