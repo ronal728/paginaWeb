@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
 // Check paragraph grouping and native Word alignment separately from PDF rendering.
-const {groupParagraphs,editableLayoutDocx,shadedRegions}=await import("../public/dashboard/pdf-editable-layout.mjs");
+const {groupParagraphs,editableLayoutDocx,shadedRegions,captionedTables}=await import("../public/dashboard/pdf-editable-layout.mjs");
 const makeRow=(text,x,right,y)=>({type:"line",x,right,y:y-11,bottom:y,size:11,items:[{text,x,w:right-x,size:11,font:"Arial",color:"000000"}]});
 const fixture=[makeRow("First line of a long paragraph",50,545,100),makeRow("continues on the next line.",50,270,113),makeRow("• First bullet has a long description",50,545,140),makeRow("with a hanging continuation.",66,310,153),makeRow("[1] First reference",50,545,180),makeRow("reference continuation",70,300,193)];
 const grouped=groupParagraphs(fixture,595,{left:50,right:545});
@@ -23,6 +23,23 @@ const detected=shadedRegions(rgba,width,height,1,[t("Label",52,115),t("Descripti
 assert.equal(detected.grids.length,1);assert.equal(detected.grids[0].colors.length,3);assert.equal(detected.grids[0].xs.length,3);
 assert.equal(detected.figures.length,1);
 console.log("SUCCESS: borderless pastel table and separate vector region");
+const fallbackItems=[
+ t("Modelo",50,100,35),t("Proveedor",145,100,55),t("Organización cliente",345,100,100),
+ t("IaaS",50,118,25),
+ t("EC2",50,130,25),t("Centro de datos",145,130,90),t("Sistema y parches",345,130,105),
+ t("PaaS",50,154,30),
+ t("RDS",50,166,25),t("Servicio gestionado",145,166,100),t("Datos y permisos",345,166,105),
+ t("SaaS",50,190,30),
+ t("suite",50,202,25),t("Correo",145,202,60),t("Cuentas y archivos",345,202,110),
+ t("Cuadro 2. Responsabilidades orientativas",100,230,300)
+];
+const recovered=captionedTables(fallbackItems,595);
+assert.equal(recovered.length,1);assert.equal(recovered[0].cells.length,4);assert.equal(recovered[0].widths.length,3);
+assert.equal(recovered[0].matched.length,fallbackItems.length-1);
+assert.equal(recovered[0].cells[1][0].flatMap(r=>r.items).map(t=>t.text).join(" "),"IaaS EC2");
+assert.equal(captionedTables(fallbackItems.slice(0,-1),595).length,0);
+console.log("SUCCESS: captioned table with wrapped first-column labels");
+
 
 const root=path.resolve("public");
 const cfg=JSON.parse(fs.readFileSync("vercel.json","utf8"));
