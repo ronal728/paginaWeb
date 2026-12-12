@@ -71,8 +71,8 @@ assert.equal(definitions[0].cells[1][0][0].items[0].text,"Identity");
 assert.equal(definitions[0].cells[1][1].length,3);
 assert.equal(definitionBlocks(descriptions.filter(a=>a.x===135),595).length,0);
 const definitionXml=new TextDecoder().decode(await editableLayoutDocx([{width:595,height:842,chars:200,blocks:definitions}]).arrayBuffer());
-assert.match(definitionXml,/<w:tbl>/);assert.match(definitionXml,/w:val="nil"/);assert.match(definitionXml,/w:jc w:val="both"/);
-console.log("SUCCESS: borderless definition columns with inline and separate labels");
+assert.doesNotMatch(definitionXml,/<w:tbl[ >]/);assert.doesNotMatch(definitionXml,/<w:pBdr/);assert.match(definitionXml,/<w:tabs>/);assert.match(definitionXml,/<w:r><w:tab\/><\/w:r>/);assert.match(definitionXml,/w:hanging="/);assert.match(definitionXml,/w:jc w:val="both"/);
+console.log("SUCCESS: native definition paragraphs without tables or borders");
 const variableIndent=[
  t("Network",44,100,65),t("The service receives authorized requests.",132,100,405),
  t("The application checks every connection.",132,113,410),
@@ -92,10 +92,10 @@ assert.equal(variable[0].matched.length,variableIndent.length);
 assert.equal(variable[0].cells[0][1].length,4);
 assert.equal(variable[0].cells[1][0][0].items[0].text,"Users and access");
 const variableXml=new TextDecoder().decode(await editableLayoutDocx([{width:595,height:842,chars:200,blocks:variable}]).arrayBuffer());
-assert.match(variableXml,/w:val="nil"/);assert.match(variableXml,/A second paragraph begins with an indent/);
+assert.doesNotMatch(variableXml,/<w:tbl[ >]/);assert.doesNotMatch(variableXml,/<w:pBdr/);assert.match(variableXml,/<w:tabs>/);assert.match(variableXml,/w:jc w:val="both"/);assert.match(variableXml,/A second paragraph begins with an indent/);
 assert.ok(variableXml.includes("It returns to the base description column."));
 assert.equal(definitionBlocks(variableIndent.filter(x=>x.x>=128),595).length,0);
-console.log("SUCCESS: variable indentation and near-column labels in editable description cells");
+console.log("SUCCESS: variable indentation and near-column labels in native prose");
 
 
 
