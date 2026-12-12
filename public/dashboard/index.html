@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es-CO" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Laboratorio interactivo CyberDefense Center de Ronal Estudio.">
+<title>CyberDefense Center · Ronal Estudio</title>
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./dashboard.css">
+<script type="module" src="./dashboard.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Saltar al panel</a>
+<div class="layout">
+<aside class="sidebar">
+<a class="brand" href="../index.html#inicio"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 43 10v16c0 9-8 16-19 20C13 42 5 35 5 26V10Z"/><rect x="17" y="21" width="14" height="13" rx="2"/><path d="M20 21v-5a4 4 0 0 1 8 0v5M24 26v3"/></svg><strong>Ronal Estudio</strong><small>Cybersecurity Portfolio</small></a>
+<nav aria-label="Módulos del dashboard">
+<button type="button" data-view="overview" aria-current="page"><span aria-hidden="true">⌂</span>Resumen</button><button type="button" data-view="firewall" aria-current="false"><span aria-hidden="true">⬡</span>Firewall</button><button type="button" data-view="vulnerabilities" aria-current="false"><span aria-hidden="true">⚑</span>Vulnerabilidades</button><button type="button" data-view="anomalies" aria-current="false"><span aria-hidden="true">∿</span>Anomalías</button><button type="button" data-view="assets" aria-current="false"><span aria-hidden="true">▤</span>Activos</button><button type="button" data-view="reports" aria-current="false"><span aria-hidden="true">▥</span>Reportes</button><button type="button" data-view="settings" aria-current="false"><span aria-hidden="true">⚙</span>Configuración</button>
+</nav>
+<div class="side-bottom"><div class="globe" aria-hidden="true"><div></div></div><a href="../index.html#inicio">← Volver al portafolio</a><small>Laboratorio educativo · $0 en licencias adicionales</small></div>
+</aside>
+<main id="main">
+<header class="top"><div><h1>CyberDefense <em>Center</em></h1><p>Ronal Estudio · Seguridad y monitoreo</p></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Buscar eventos, IP o reglas" aria-label="Buscar eventos"></label><button type="button" id="theme" aria-label="Cambiar tema">☀</button><div class="profile"><span class="avatar" aria-hidden="true">R</span><div><b>Ronal Estudio</b><small>Laboratorio de ciberseguridad</small></div></div></header>
+<div class="notice"><span class="live-dot"></span><strong>Modo demostración</strong><span>Datos ficticios, no conectados al firewall ni al servidor real.</span></div>
+<section id="overview" data-panel>
+<div class="metrics">
+<article class="panel metric red"><div class="metric-label"><span aria-hidden="true">!</span>Eventos críticos</div><strong id="m-critical">—</strong><small>Escenario simulado</small><svg viewBox="0 0 100 38" class="spark" aria-hidden="true"><path d="M1 35 12 25 20 29 32 16 42 22 53 7 62 15 72 11 83 16 99 2"/></svg></article><article class="panel metric green"><div class="metric-label"><span aria-hidden="true">⬡</span>Intentos bloqueados</div><strong id="m-blocked">—</strong><small>Escenario simulado</small><svg viewBox="0 0 100 38" class="spark" aria-hidden="true"><path d="M1 35 12 25 20 29 32 16 42 22 53 7 62 15 72 11 83 16 99 2"/></svg></article><article class="panel metric red"><div class="metric-label"><span aria-hidden="true">◎</span>Riesgo global</div><strong id="m-risk">—</strong><small>Escenario simulado</small><svg viewBox="0 0 100 38" class="spark" aria-hidden="true"><path d="M1 35 12 25 20 29 32 16 42 22 53 7 62 15 72 11 83 16 99 2"/></svg></article><article class="panel metric green"><div class="metric-label"><span aria-hidden="true">▤</span>Disponibilidad</div><strong id="m-availability">—</strong><small>Escenario simulado</small><svg viewBox="0 0 100 38" class="spark" aria-hidden="true"><path d="M1 35 12 25 20 29 32 16 42 22 53 7 62 15 72 11 83 16 99 2"/></svg></article>
+</div>
+<div class="main-grid">
+<article class="panel chart-panel"><header><div><h2><span class="symbol">∿</span> Detección matemática de anomalías</h2><p>Análisis estadístico de solicitudes por minuto</p></div><span class="formula">Z = (x − μ) / σ</span></header><div id="chart"></div><div class="chart-legend"><span>━ Tráfico</span><span>┄ Media</span><span>▰ Banda ±3σ</span><span class="red-text">● Anomalía</span></div><div class="controls"><label>Umbral |Z| <select id="threshold"><option>2</option><option selected>3</option><option>4</option></select></label><button type="button" id="simulate">Simular anomalía</button><button type="button" id="reset">Restablecer</button><small id="anomaly-summary" aria-live="polite"></small></div></article>
+<article class="panel firewall-panel"><header><div><h2><span class="symbol">⬡</span> Eventos del firewall</h2><p>Últimos eventos ficticios del perímetro</p></div><button type="button" class="link" data-go="firewall">Ver todos →</button></header><div class="table-wrap"><table><thead><tr><th>Severidad</th><th>IP de origen</th><th>Regla</th><th>Acción</th><th>Hora</th></tr></thead><tbody id="firewall-mini"></tbody></table></div></article>
+</div>
+<div class="lower-grid">
+<article class="panel"><h2><span class="symbol">⚑</span> Vulnerabilidades</h2><p>Distribución simulada por severidad</p><div id="donut" class="donut" aria-label="Gráfico de vulnerabilidades"></div><div id="vuln-legend"></div><button class="link" type="button" data-go="vulnerabilities">Ver detalle →</button></article>
+<article class="panel"><h2><span class="symbol">▧</span> Mapa de riesgo</h2><p>Probabilidad × impacto</p><div class="risk-grid" id="risk-grid"></div><small>Probabilidad → · Impacto ↑</small><p id="risk-detail" aria-live="polite">Selecciona una celda.</p></article>
+<article class="panel"><h2><span class="symbol">▤</span> Integridad SHA-256</h2><p>Verificación de texto local</p><label for="hash-text" class="sr">Texto para verificar</label><textarea id="hash-text" rows="3">CyberDefense Center</textarea><button type="button" id="hash-button">Calcular SHA-256</button><output id="hash-result" aria-live="polite">Sin verificar</output><small>No se envía información a un servidor.</small></article>
+<article class="panel"><h2><span class="symbol">♧</span> Alertas recientes</h2><p>Escenario de laboratorio</p><div id="alerts"></div><button class="link" type="button" data-go="anomalies">Ver anomalías →</button></article>
+<article class="panel"><h2><span class="symbol">▤</span> Estado de servicios</h2><p>Indicadores ilustrativos</p><div class="service-list"><div><span class="status-dot">✓</span>Firewall<small>Demo</small></div><div><span class="status-dot">✓</span>IDS / IPS<small>Demo</small></div><div><span class="status-dot">✓</span>SIEM<small>Demo</small></div><div><span class="status-dot">✓</span>Base de datos<small>Demo</small></div><div><span class="status-dot">✓</span>API de monitoreo<small>Demo</small></div></div><p>Sin telemetría en vivo.</p></article>
+</div>
+</section>
+<section data-panel id="firewall" hidden><article class="panel detail"><h2>Eventos del firewall</h2><p>IP reservadas para documentación. No representan atacantes reales.</p><label>Severidad <select id="severity"><option>Todas</option><option>Crítica</option><option>Alta</option><option>Media</option></select></label><div class="table-wrap"><table><thead><tr><th>Severidad</th><th>IP de origen</th><th>Regla</th><th>Acción</th><th>Hora</th></tr></thead><tbody id="firewall-full"></tbody></table></div></article></section>
+<section data-panel id="vulnerabilities" hidden><article class="panel detail"><h2>Vulnerabilidades · demostración</h2><p>Ejemplos de priorización, no hallazgos reales del sitio.</p><div id="vuln-full"></div><h3>Evidencias del proyecto</h3><p><a href="https://github.com/ronal728/paginaWeb/pull/7" rel="noopener noreferrer">Consultar validaciones de CyberShield Web 2.0 en GitHub →</a></p></article></section>
+<section data-panel id="anomalies" hidden><article class="panel detail"><h2>Detección estadística</h2><p>Referencia fija de 12 muestras; desviación poblacional. Una anomalía no demuestra un ataque.</p><div id="anomaly-list"></div><button class="link" type="button" data-go="overview">Modificar umbral y simulación en Resumen →</button></article></section>
+<section data-panel id="assets" hidden><article class="panel detail"><h2>Inventario de laboratorio</h2><p>CRUD de demostración: cambios temporales en esta pestaña, sin base de datos.</p><form id="asset-form"><label>Nombre <input id="asset-name" required maxlength="60" placeholder="Nombre del activo"></label><label>Tipo <select id="asset-type"><option>Servidor</option><option>Red</option><option>Estación</option></select></label><button type="submit" id="asset-save">Agregar</button><button type="button" id="asset-cancel" hidden>Cancelar edición</button></form><div id="asset-list"></div></article></section>
+<section data-panel id="reports" hidden><article class="panel detail"><h2>Reportes del laboratorio</h2><p>Exporta el escenario simulado y los resultados del cálculo Z. No contiene datos reales.</p><button type="button" id="export">Descargar reporte JSON</button><p><a href="https://github.com/ronal728/paginaWeb/pull/7" rel="noopener noreferrer">Evidencias de seguridad de CyberShield Web 2.0</a></p></article></section>
+<section data-panel id="settings" hidden><article class="panel detail"><h2>Configuración</h2><p>Aplicación estática, sin servicios adicionales ni suscripciones. No incluye acceso a infraestructura privada.</p><button type="button" id="theme-settings">Cambiar apariencia</button><h3>Próxima integración</h3><p>Red Hat, Podman y PostgreSQL en laboratorio local. No están instalados ni conectados por este dashboard.</p></article></section>
+<footer>CyberDefense Center · Ronal Estudio · Demostración educativa · <a href="../index.html#inicio">Portafolio</a></footer>
+</main>
+</div>
+</body>
+</html>

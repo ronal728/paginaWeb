@@ -6,7 +6,7 @@
     "format": "prettier --write public/index.html public/styles.css public/main.js",
     "format:check": "prettier --check public/index.html public/styles.css public/main.js",
     "lint": "eslint public/main.js scripts/assemble-cybershield-report.cjs",
-    "check": "npm run format:check && npm run lint && node --check public/main.js && node --check scripts/assemble-cybershield-report.cjs"
+    "check": "npm run format:check && npm run lint && node --check public/main.js && node --check scripts/assemble-cybershield-report.cjs && node --check public/dashboard/dashboard.js && node --test scripts/dashboard-model.test.mjs"
   },
   "devDependencies": {
     "eslint": "10.16.0",
