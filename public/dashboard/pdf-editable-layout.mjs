@@ -182,6 +182,42 @@ export function captionedTables(items,pageWidth){
  }
  return result;
 }
+// Definition lists with a narrow label column and wide multiline description.
+// Preserve geometry in a native borderless table, without relying on specific words.
+export function definitionBlocks(items,pageWidth){
+ const rows=groupLines(items), candidates=[];
+ const split=(r,x)=>[r.items.filter(t=>t.x<x-4),r.items.filter(t=>t.x>=x-4)];
+ const shortLabel=a=>{const str=a.map(t=>t.text).join(" ").trim();return str.length>=2&&str.length<=65&&!/^(?:\d|[•●▪]|\[|(?:Fig(?:ura)?\.?|Cuadro|Tabla)\s+\d)/i.test(str)&&!/[.!?;]$/.test(str)&&str.split(/\s+/).length<=8;};
+ for(let i=0;i<rows.length-2;i++){
+  const r=rows[i],next=rows[i+1];if(next.y-r.y>r.size*2.4)continue;
+  const x=next.x, left=r.x;
+  if(x-left<pageWidth*.09||x-left>pageWidth*.35||left>pageWidth*.24)continue;
+  const [label,first]=split(r,x);
+  if(!label.length||!shortLabel(label)||label.some(t=>t.x+t.w>x-5))continue;
+  if(first.length&&(Math.abs(first[0].x-x)>Math.max(9,r.size)||first[0].x-(label.at(-1).x+label.at(-1).w)<8))continue;
+  const description=[...first], matched=[...r.items];let j=i+1, last=r;
+  for(;j<rows.length;j++){
+   const q=rows[j];if(q.y-last.y>Math.max(24,last.size*2.15)||Math.abs(q.x-x)>Math.max(15,q.size*1.5)||Math.abs(q.size-r.size)>Math.max(1.5,r.size*.18))break;
+   if(q.items.some(t=>t.x<x-5))break;
+   if(q.right>pageWidth-4)break;
+   description.push(...q.items);matched.push(...q.items);last=q;
+  }
+  // Require at least two long aligned lines, not a title followed by a short note.
+  const desc=groupLines(description);
+  if(desc.length<3||desc.filter(q=>q.right-q.x>pageWidth*.36).length<2)continue;
+  const right=Math.min(pageWidth-4,Math.max(...desc.map(q=>q.right))+3);
+  candidates.push({i,j,label,desc,matched,left,x,right,y:r.y-r.size,bottom:last.y+2});
+  i=j-1;
+ }
+ const clusters=[];
+ for(const c of candidates){const g=clusters.at(-1),p=g?.at(-1);if(p&&c.i===p.j&&Math.abs(c.x-p.x)<15&&Math.abs(c.left-p.left)<12&&c.y-p.bottom<30)g.push(c);else clusters.push([c]);}
+ // A single block is permitted only near the top of a page with strong repeated geometry,
+ // for a definition list that continues from the preceding page.
+ return clusters.filter(g=>g.length>=2||(g[0].i<=2&&g[0].desc.length>=5)).map(g=>{
+  const left=Math.max(0,g[0].left-2),x=g[0].x-3,right=Math.max(...g.map(c=>c.right));
+  return {type:"table",definition:true,x:left,y:g[0].y,bottom:g.at(-1).bottom,widths:[x-left,right-x],cells:g.map(c=>[groupLines(c.label),c.desc]),matched:g.flatMap(c=>c.matched)};
+ });
+}
 function imageBoxes(ops,OPS,viewport){
  let m=viewport.transform,stack=[],boxes=[];
  const imageOps=new Set([OPS.paintImageXObject,OPS.paintInlineImageXObject,OPS.paintJpegXObject].filter(Number.isInteger));
@@ -246,6 +282,12 @@ export async function reconstructPage(page,pdfjs,doc){
   for(const table of captionedTables(items.filter(t=>!used.has(t)),vp.width)){
    const {matched,...block}=table;
    if(blocks.some(b=>b.type==="table"&&block.y<b.bottom&&block.bottom>b.y))continue;
+   for(const t of matched)used.add(t);
+   blocks.push(block);
+  }
+  for(const table of definitionBlocks(items.filter(t=>!used.has(t)),vp.width)){
+   const {matched,...block}=table;
+   if(blocks.some(b=>(b.type==="table"||b.type==="image")&&block.y<b.bottom&&block.bottom>b.y&&block.x<(b.x+(b.w||b.widths?.reduce((a,c)=>a+c,0)||0))))continue;
    for(const t of matched)used.add(t);
    blocks.push(block);
   }
@@ -325,7 +367,7 @@ function paragraphRuns(rows,compact=true,known=null){
 }
 function para(row,left=0,before=0,cell=false,known=null){
  const rows=row.rows||[row],size=Math.max(...rows.map(r=>r.size));
- const align=cell?"left":row.align||"left";
+ const align=cell?(row.align||"left"):row.align||"left";
  const limits=row.limits;
  let indent=cell||align==="center"?0:Math.max(0,row.x-left),right=0,hanging=0;
  if(!cell&&align==="both"&&limits){
@@ -351,7 +393,7 @@ export function editableLayoutDocx(pages,dictionary=new Set()){
    else if(b.type==="table"){
     if(gap>3)body.push('<w:p><w:pPr><w:spacing w:before="0" w:after="'+tw(gap)+'" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr></w:p>');
     const widths=b.widths.map(x=>tw(x*Math.min(1,Math.max(1,usable-Math.max(0,b.x-left))/b.widths.reduce((a,c)=>a+c,0))));
-    body.push('<w:tbl><w:tblPr><w:tblW w:w="'+widths.reduce((a,c)=>a+c,0)+'" w:type="dxa"/><w:tblInd w:w="'+tw(Math.max(0,b.x-left))+'" w:type="dxa"/><w:tblBorders>'+["top","left","bottom","right","insideH","insideV"].map(k=>'<w:'+k+' w:val="single" w:sz="4" w:color="'+(b.shaded?"D9D5CC":"777777")+'"/>').join("")+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="30" w:type="dxa"/><w:left w:w="45" w:type="dxa"/><w:bottom w:w="30" w:type="dxa"/><w:right w:w="45" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join("")+'</w:tblGrid>'+b.cells.map((row,ri)=>'<w:tr>'+row.map((cell,c)=>'<w:tc><w:tcPr><w:tcW w:w="'+widths[c]+'" w:type="dxa"/>'+(b.colors?.[ri]?'<w:shd w:val="clear" w:fill="'+b.colors[ri]+'"/>':"")+'</w:tcPr>'+(cell.length?para({rows:cell,x:0,size:Math.max(...cell.map(r=>r.size))},0,0,true,known):'<w:p/>')+'</w:tc>').join("")+'</w:tr>').join("")+'</w:tbl>');
+    body.push('<w:tbl><w:tblPr><w:tblW w:w="'+widths.reduce((a,c)=>a+c,0)+'" w:type="dxa"/><w:tblInd w:w="'+tw(Math.max(0,b.x-left))+'" w:type="dxa"/><w:tblBorders>'+["top","left","bottom","right","insideH","insideV"].map(k=>b.definition?'<w:'+k+' w:val="nil"/>':'<w:'+k+' w:val="single" w:sz="4" w:color="'+(b.shaded?"D9D5CC":"777777")+'"/>').join("")+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="30" w:type="dxa"/><w:left w:w="45" w:type="dxa"/><w:bottom w:w="30" w:type="dxa"/><w:right w:w="45" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join("")+'</w:tblGrid>'+b.cells.map((row,ri)=>'<w:tr>'+row.map((cell,c)=>'<w:tc><w:tcPr><w:tcW w:w="'+widths[c]+'" w:type="dxa"/>'+(b.colors?.[ri]?'<w:shd w:val="clear" w:fill="'+b.colors[ri]+'"/>':"")+'</w:tcPr>'+(cell.length?para({rows:cell,x:0,align:b.definition&&c===1?"both":"left",size:Math.max(...cell.map(r=>r.size))},0,0,true,known):'<w:p/>')+'</w:tc>').join("")+'</w:tr>').join("")+'</w:tbl>');
    }else if(b.type==="image"){
     id++;const name="graphic"+id+".png";files.push(["word/media/"+name,b.bytes]);rels.push('<Relationship Id="rId'+id+'" Type="'+R+'/image" Target="media/'+name+'"/>');
     const ratio=Math.min(1,Math.max(1,usable-Math.max(0,b.x-left))/b.w),cx=Math.round(b.w*ratio*12700),cy=Math.round(b.h*ratio*12700);
