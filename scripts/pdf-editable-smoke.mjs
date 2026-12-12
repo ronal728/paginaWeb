@@ -73,6 +73,30 @@ assert.equal(definitionBlocks(descriptions.filter(a=>a.x===135),595).length,0);
 const definitionXml=new TextDecoder().decode(await editableLayoutDocx([{width:595,height:842,chars:200,blocks:definitions}]).arrayBuffer());
 assert.match(definitionXml,/<w:tbl>/);assert.match(definitionXml,/w:val="nil"/);assert.match(definitionXml,/w:jc w:val="both"/);
 console.log("SUCCESS: borderless definition columns with inline and separate labels");
+const variableIndent=[
+ t("Network",44,100,65),t("The service receives authorized requests.",132,100,405),
+ t("The application checks every connection.",132,113,410),
+ t("A second paragraph begins with an indent.",152,126,390),
+ t("It returns to the base description column.",132,139,410),
+ t("Users and access",44,153,90),
+ t("Identity is validated before granting access.",132,166,410),
+ t("Administrative permissions are restricted.",132,179,400),
+ t("Access is logged for subsequent review.",132,192,390),
+ t("Data and keys",44,206,71),t("Sensitive records are protected in storage.",128,206,410),
+ t("Encryption and backups protect information.",132,219,410),
+ t("Recovery procedures are tested periodically.",132,232,410)
+];
+const variable=definitionBlocks(variableIndent,595);
+assert.equal(variable.length,1);assert.equal(variable[0].cells.length,3);
+assert.equal(variable[0].matched.length,variableIndent.length);
+assert.equal(variable[0].cells[0][1].length,4);
+assert.equal(variable[0].cells[1][0][0].items[0].text,"Users and access");
+const variableXml=new TextDecoder().decode(await editableLayoutDocx([{width:595,height:842,chars:200,blocks:variable}]).arrayBuffer());
+assert.match(variableXml,/w:val="nil"/);assert.match(variableXml,/A second paragraph begins with an indent/);
+assert.ok(variableXml.includes("It returns to the base description column."));
+assert.equal(definitionBlocks(variableIndent.filter(x=>x.x>=128),595).length,0);
+console.log("SUCCESS: variable indentation and near-column labels in editable description cells");
+
 
 
 
