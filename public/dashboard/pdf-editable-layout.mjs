@@ -123,6 +123,65 @@ export function shadedRegions(data,width,height,scale,items){
  }
  return {grids,figures};
 }
+// Conservative fallback for captioned tables whose thin/absent borders defeat raster detection.
+export function captionedTables(items,pageWidth){
+ const rows=groupLines(items),result=[];
+ const text=r=>r.items.map(t=>t.text).join(" ").trim();
+ const isCaption=r=>/^(?:Cuadro|Tabla|Table)\s+\d+(?:[.:]|\s)/i.test(text(r));
+ const segments=r=>{
+  const groups=[];let end=-Infinity;
+  for(const t of r.items){if(!groups.length||t.x-end>Math.max(9,t.size*.9))groups.push([]);groups.at(-1).push(t);end=t.x+t.w;}
+  return groups;
+ };
+ for(let ci=0;ci<rows.length;ci++){
+  const cap=rows[ci];if(!isCaption(cap))continue;
+  let best=null;
+  // Search just above the caption, not through unrelated sections or another caption.
+  for(let hi=ci-2;hi>=Math.max(0,ci-32);hi--){
+   const h=rows[hi];if(isCaption(h)||cap.y-h.y>pageWidth*.56)break;
+   const hs=segments(h);if(hs.length<2||hs.length>6)continue;
+   if(hs.some(a=>a.map(t=>t.text).join(" ").length>90))continue;
+   const starts=hs.map(a=>a[0].x);
+   if(starts.some((x,i)=>i&&x-starts[i-1]<pageWidth*.075))continue;
+   const data=rows.slice(hi+1,ci);
+   if(data.length<2||data.some((r,i)=>i&&r.y-data[i-1].y>Math.max(28,r.size*2.9)))continue;
+   if(cap.y-data.at(-1).y>Math.max(38,cap.size*4))continue;
+   const cellFor=t=>{let k=0;for(let j=1;j<starts.length;j++)if(t.x>=starts[j]-5)k=j;return k;};
+   let multi=0,first=0,bad=0,filled=new Set();
+   for(const r of data){
+    const cs=new Set(r.items.map(cellFor));if(cs.size>=2)multi++;if(cs.has(0))first++;
+    for(const t of r.items){const k=cellFor(t);filled.add(k);if(k<starts.length-1&&t.x+t.w>starts[k+1]+5)bad++;}
+   }
+   if(multi<2||first<2||filled.size!==starts.length||bad>0)continue;
+   // A header must begin near the first column and subsequent data must repeat its grid.
+   const repeat=starts.slice(1).every(x=>data.filter(r=>r.items.some(t=>Math.abs(t.x-x)<9)).length>=2);
+   if(!repeat)continue;
+   const score=multi*3+data.length+starts.length*2;
+   if(!best||score>best.score)best={score,h,hs,starts,data,cellFor};
+  }
+  if(!best)continue;
+  const {h,hs,starts,data,cellFor}=best;
+  const cells=[hs.map(a=>a)],matched=[...h.items];let active=null,last=null;
+  for(const r of data){
+   const line=Array.from({length:starts.length},()=>[]);
+   for(const t of r.items){line[cellFor(t)].push(t);matched.push(t);}
+   const first=line[0].length>0,others=line.slice(1).some(c=>c.length);
+   const prevOthers=active?.slice(1).some(c=>c.length);
+   const gap=last?r.y-last.y:Infinity;
+   const newRow=!active||(first&&prevOthers&&(!others||gap>Math.max(4,r.size*.95)));
+   if(newRow){active=Array.from({length:starts.length},()=>[]);cells.push(active);}
+   for(let j=0;j<line.length;j++)active[j].push(...line[j]);
+   last=r;
+  }
+  if(cells.length<3)continue;
+  // Reject overlapping candidates and leave all text intact if a grid is uncertain.
+  if(result.some(t=>matched.some(x=>t.matched.includes(x))))continue;
+  const left=Math.max(0,starts[0]-4),right=Math.min(pageWidth-4,Math.max(starts.at(-1)+24,...matched.map(t=>t.x+t.w))+4);
+  const edges=[left,...starts.slice(1).map(x=>x-4),right];
+  result.push({type:"table",x:left,y:h.y-h.size,bottom:data.at(-1).y+2,widths:edges.slice(1).map((x,i)=>x-edges[i]),cells:cells.map(row=>row.map(groupLines)),matched});
+ }
+ return result;
+}
 function imageBoxes(ops,OPS,viewport){
  let m=viewport.transform,stack=[],boxes=[];
  const imageOps=new Set([OPS.paintImageXObject,OPS.paintInlineImageXObject,OPS.paintJpegXObject].filter(Number.isInteger));
@@ -183,6 +242,12 @@ export async function reconstructPage(page,pdfjs,doc){
    if(b.vector)for(const t of items)if(t.x>=b.x-2&&t.x+t.w<=b.x+b.w+2&&t.y-t.size*.35>=b.y&&t.y-t.size*.35<=b.y+b.h)used.add(t);
    const crop=doc.createElement("canvas");crop.width=Math.max(1,Math.floor(b.w*scale));crop.height=Math.max(1,Math.floor(b.h*scale));
    try{crop.getContext("2d").drawImage(canvas,b.x*scale,b.y*scale,b.w*scale,b.h*scale,0,0,crop.width,crop.height);const blob=await new Promise((resolve,reject)=>crop.toBlob(x=>x?resolve(x):reject(Error("Imagen no disponible")),"image/png"));blocks.push({type:"image",...b,bottom:b.y+b.h,bytes:new Uint8Array(await blob.arrayBuffer())});}finally{crop.width=0;crop.height=0;}
+  }
+  for(const table of captionedTables(items.filter(t=>!used.has(t)),vp.width)){
+   const {matched,...block}=table;
+   if(blocks.some(b=>b.type==="table"&&block.y<b.bottom&&block.bottom>b.y))continue;
+   for(const t of matched)used.add(t);
+   blocks.push(block);
   }
   const free=groupLines(items.filter(t=>!used.has(t)));const typical=free.map(r=>r.size).sort((a,b)=>a-b)[Math.floor(free.length/2)]||11;
   for(const row of free){const label=row.items.map(t=>t.text).join(" ");if(/^\s*\d+(?:\.\d+)*\s+\S/.test(label)&&row.size>=typical*1.08&&label.length<110)for(const t of row.items)t.bold=true;blocks.push({type:"line",...row,y:row.y-row.size,bottom:row.y});}
