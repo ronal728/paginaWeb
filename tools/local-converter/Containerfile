@@ -1,0 +1,5 @@
+FROM docker.io/library/debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw poppler-utils tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng python3 python3-pil python3-pptx fonts-liberation fonts-dejavu-core fonts-crosextra-carlito fonts-crosextra-caladea && rm -rf /var/lib/apt/lists/*
+COPY worker.py /opt/cyberdefense/worker.py
+ENV HOME=/tmp XDG_CONFIG_HOME=/tmp XDG_CACHE_HOME=/tmp
+ENTRYPOINT ["python3","/opt/cyberdefense/worker.py"]

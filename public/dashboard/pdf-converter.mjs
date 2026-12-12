@@ -1,8 +1,8 @@
-import {textDocx,zipFiles} from "./document-zip.mjs";
+import {textDocx,zipFiles,visualDocx} from "./document-zip.mjs";
 export function extractPageText(items){
  let out="";for(const item of items){if(typeof item.str!=="string")continue;out+=item.str+(item.hasEOL?"\n":" ")}return out.trim();
 }
-export async function convertPdf(file,target,doc,progress=()=>{}){
+export async function convertPdf(file,target,doc,progress=()=>{},mode="visual"){
  const base=new URL("./vendor/pdfjs/",import.meta.url);
  const pdfjs=await import("./vendor/pdfjs/pdf.mjs");
  pdfjs.GlobalWorkerOptions.workerSrc=new URL("pdf.worker.mjs",base).href;
@@ -11,7 +11,7 @@ export async function convertPdf(file,target,doc,progress=()=>{}){
  try{
   const pdf=await task.promise;
   if(pdf.numPages>50)throw Error("El PDF supera el límite de 50 páginas.");
-  const textMode=target==="DOCX"||target==="TXT",pages=[],images=[];let total=0;
+  const visual=target==="DOCX"&&mode==="visual",textMode=!visual&&(target==="DOCX"||target==="TXT"),pages=[],images=[];let total=0;
   for(let i=1;i<=pdf.numPages;i++){
    progress("Procesando página "+i+" de "+pdf.numPages+"…");
    const page=await pdf.getPage(i);
@@ -24,14 +24,16 @@ export async function convertPdf(file,target,doc,progress=()=>{}){
      const viewport=page.getViewport({scale});canvas=doc.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
      const context=canvas.getContext("2d");if(!context)throw Error("No se pudo preparar la imagen.");
      await page.render({canvasContext:context,canvas,viewport,annotationMode:pdfjs.AnnotationMode.DISABLE,background:"#ffffff"}).promise;
-     const mime={PNG:"image/png",JPG:"image/jpeg",WEBP:"image/webp"}[target];
+     const mime=visual?"image/png":{PNG:"image/png",JPG:"image/jpeg",WEBP:"image/webp"}[target];
      const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b&&b.type===mime?resolve(b):reject(Error("Formato de imagen no compatible.")),mime,.92));
      total+=blob.size;if(total>45_000_000)throw Error("La salida supera el límite de 45 MB.");
-     images.push(["pagina-"+String(i).padStart(3,"0")+"."+target.toLowerCase(),new Uint8Array(await blob.arrayBuffer())]);
+     const bytes=new Uint8Array(await blob.arrayBuffer());
+     if(visual)pages.push({width:original.width,height:original.height,bytes});else images.push(["pagina-"+String(i).padStart(3,"0")+"."+target.toLowerCase(),bytes]);
      canvas.width=0;canvas.height=0;canvas=null;
     }
    }finally{page.cleanup()}
   }
+  if(visual)return {blob:visualDocx(pages),extension:"docx"};
   if(textMode){
    if(!pages.some(t=>t.trim()))throw Error("Este PDF no contiene texto extraíble. Requiere OCR; usa PDF a imagen.");
    return target==="DOCX"?{blob:textDocx(pages),extension:"docx"}:{blob:new Blob([pages.join("\n\n")],{type:"text/plain;charset=utf-8"}),extension:"txt"};
