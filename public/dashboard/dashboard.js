@@ -1,6 +1,7 @@
 import {baseline,traffic,statistics,anomalies,events,findings} from "./model.mjs";
 import {createAnimatedContent} from "./animated-content.mjs";
 import {installClickSpark} from "./click-spark.mjs";
+import {installIntegrityVerifier} from "./integrity.mjs";
 const reveal = createAnimatedContent(window);
 const $ = id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node};
@@ -90,7 +91,7 @@ for(let impact=5;impact>=1;impact--)for(let probability=1;probability<=5;probabi
  const b=el("button",String(score),"r"+level);b.type="button";b.setAttribute("aria-label","Probabilidad "+probability+", impacto "+impact+", riesgo "+score);
  b.addEventListener("click",()=>{risk=score;$("risk-detail").textContent="P "+probability+" × I "+impact+" = "+score+"/25";renderMetrics()});$("risk-grid").append(b);
 }
-$("hash-button").addEventListener("click",async()=>{try{const bytes=new TextEncoder().encode($("hash-text").value);const digest=await crypto.subtle.digest("SHA-256",bytes);$("hash-result").textContent=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("")}catch{$("hash-result").textContent="SHA-256 necesita un contexto seguro HTTPS."}});
+installIntegrityVerifier(document, crypto);
 for(const e of events.slice(0,3)){const a=el("div",undefined,"alert");a.append(el("b",e.rule),el("small",e.severity+" · "+e.time));$("alerts").append(a)}
 let assets=[{id:1,name:"Servidor RHEL (ejemplo)",type:"Servidor"},{id:2,name:"Router de laboratorio",type:"Red"},{id:3,name:"Estación de pruebas",type:"Estación"}],nextId=4,editing=null;
 function resetAssetForm(){editing=null;$("asset-form").reset();$("asset-save").textContent="Agregar";$("asset-cancel").hidden=true}
