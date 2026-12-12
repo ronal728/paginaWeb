@@ -2,6 +2,7 @@ import {baseline,traffic,statistics,anomalies,events,findings} from "./model.mjs
 import {createAnimatedContent} from "./animated-content.mjs";
 import {installClickSpark} from "./click-spark.mjs";
 import {installIntegrityVerifier} from "./integrity.mjs";
+import {installConverter} from "./converter.mjs";
 const reveal = createAnimatedContent(window);
 const $ = id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node};
@@ -115,3 +116,5 @@ reveal.show(document.querySelectorAll(".top, .notice, #overview .panel"));
 
 
 installClickSpark(window);
+
+installConverter(window);
