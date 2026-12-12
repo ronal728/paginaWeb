@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
 // Check paragraph grouping and native Word alignment separately from PDF rendering.
-const {groupParagraphs,editableLayoutDocx}=await import("../public/dashboard/pdf-editable-layout.mjs");
+const {groupParagraphs,editableLayoutDocx,shadedRegions}=await import("../public/dashboard/pdf-editable-layout.mjs");
 const makeRow=(text,x,right,y)=>({type:"line",x,right,y:y-11,bottom:y,size:11,items:[{text,x,w:right-x,size:11,font:"Arial",color:"000000"}]});
 const fixture=[makeRow("First line of a long paragraph",50,545,100),makeRow("continues on the next line.",50,270,113),makeRow("• First bullet has a long description",50,545,140),makeRow("with a hanging continuation.",66,310,153),makeRow("[1] First reference",50,545,180),makeRow("reference continuation",70,300,193)];
 const grouped=groupParagraphs(fixture,595,{left:50,right:545});
@@ -14,6 +14,16 @@ const nativeXml=new TextDecoder().decode(await editableLayoutDocx([{width:595,he
 assert.match(nativeXml,/w:jc w:val="both"/);assert.match(nativeXml,/w:hanging="/);
 assert.match(nativeXml,/continues on the next line/);
 console.log("SUCCESS: paragraph reconstruction, justification and hanging indents");
+const width=595,height=842,rgba=new Uint8Array(width*height*4).fill(255);
+function paint(x,y,w,h,c){for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){const i=(yy*width+xx)*4;rgba.set([...c,255],i)}}
+paint(45,100,510,20,[242,229,211]);paint(45,120,510,34,[250,244,233]);paint(45,154,510,34,[234,245,238]);
+paint(60,250,180,45,[234,245,229]);paint(350,250,180,45,[248,233,232]);paint(200,310,190,45,[234,245,229]);
+const t=(text,x,y,w=80)=>({text,x,y,w,size:11,font:"Arial",color:"000000"});
+const detected=shadedRegions(rgba,width,height,1,[t("Label",52,115),t("Description",250,115),t("Row 1",52,133),t("Value 1",250,133),t("Row 2",52,167),t("Value 2",250,167),t("First",80,270),t("Second",370,270),t("Third",230,330)]);
+assert.equal(detected.grids.length,1);assert.equal(detected.grids[0].colors.length,3);assert.equal(detected.grids[0].xs.length,3);
+assert.equal(detected.figures.length,1);
+console.log("SUCCESS: borderless pastel table and separate vector region");
+
 const root=path.resolve("public");
 const cfg=JSON.parse(fs.readFileSync("vercel.json","utf8"));
 const types={".html":"text/html",".mjs":"text/javascript",".js":"text/javascript",".css":"text/css",".wasm":"application/wasm"};
