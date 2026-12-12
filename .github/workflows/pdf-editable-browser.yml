@@ -1,0 +1,29 @@
+name: Editable PDF to Word smoke test
+on:
+  push:
+    branches: [feat/office-wasm-validation]
+    paths:
+      - '.github/workflows/pdf-editable-browser.yml'
+      - 'public/dashboard/pdf-editable-layout.mjs'
+      - 'public/dashboard/pdf-converter.mjs'
+      - 'public/dashboard/document-zip.mjs'
+      - 'scripts/pdf-editable-smoke.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pdf-editable-browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node scripts/prepare-pdf-engine.cjs
+      - run: |
+          npm install --no-save --ignore-scripts --package-lock=false playwright@1.57.0
+          ./node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/pdf-editable-smoke.mjs
