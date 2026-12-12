@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
 // Check paragraph grouping and native Word alignment separately from PDF rendering.
-const {groupParagraphs,editableLayoutDocx,shadedRegions,captionedTables}=await import("../public/dashboard/pdf-editable-layout.mjs");
+const {groupParagraphs,editableLayoutDocx,shadedRegions,captionedTables,shouldJoinHyphen}=await import("../public/dashboard/pdf-editable-layout.mjs");
 const makeRow=(text,x,right,y)=>({type:"line",x,right,y:y-11,bottom:y,size:11,items:[{text,x,w:right-x,size:11,font:"Arial",color:"000000"}]});
 const fixture=[makeRow("First line of a long paragraph",50,545,100),makeRow("continues on the next line.",50,270,113),makeRow("• First bullet has a long description",50,545,140),makeRow("with a hanging continuation.",66,310,153),makeRow("[1] First reference",50,545,180),makeRow("reference continuation",70,300,193)];
 const grouped=groupParagraphs(fixture,595,{left:50,right:545});
@@ -39,6 +39,20 @@ assert.equal(recovered[0].matched.length,fallbackItems.length-1);
 assert.equal(recovered[0].cells[1][0].flatMap(r=>r.items).map(t=>t.text).join(" "),"IaaS EC2");
 assert.equal(captionedTables(fallbackItems.slice(0,-1),595).length,0);
 console.log("SUCCESS: captioned table with wrapped first-column labels");
+const vocab=new Set(["educativa","cuentas","recuperación","teórico","práctico","teóricopráctico"]);
+const known=w=>vocab.has(w);
+assert.equal(shouldJoinHyphen("plataforma educa-","tiva ficticia",known),true);
+assert.equal(shouldJoinHyphen("sus cuen-","tas y datos",known),true);
+assert.equal(shouldJoinHyphen("de recupera-","ción)",known),true);
+assert.equal(shouldJoinHyphen("Multi-","AZ",known),false);
+assert.equal(shouldJoinHyphen("teórico-","práctico",known),false);
+assert.equal(shouldJoinHyphen("descono-","cido",known),false);
+const splitFixture=[makeRow("Es una plataforma educa-",50,545,100),makeRow("tiva ficticia.",50,200,113)];
+const splitXml=new TextDecoder().decode(await editableLayoutDocx([{width:595,height:842,chars:100,blocks:splitFixture}],vocab).arrayBuffer());
+assert.ok(!splitXml.includes("educa-"));
+assert.ok(splitXml.includes("tiva ficticia."));
+console.log("SUCCESS: verified line-end hyphen repair; ambiguous compounds preserved");
+
 
 
 const root=path.resolve("public");
