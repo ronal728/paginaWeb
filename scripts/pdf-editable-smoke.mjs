@@ -13,7 +13,7 @@ const server=http.createServer((req,res)=>{
  res.setHeader("Content-Type",types[path.extname(f)]||"application/octet-stream");
  fs.createReadStream(f).pipe(res);
 });
-const stream="BT /F1 18 Tf 1 0 0 rg 60 780 Td (Editable title) Tj ET\nBT /F1 12 Tf 0 0 0 rg 60 750 Td (Native editable paragraph) Tj ET\n0 0 0 RG 1.5 w 60 720 m 540 720 l 60 680 m 540 680 l 60 640 m 540 640 l 60 640 m 60 720 l 300 640 m 300 720 l 540 640 m 540 720 l S\nBT /F1 12 Tf 70 700 Td (Column A) Tj ET\nBT /F1 12 Tf 310 700 Td (Column B) Tj ET\nBT /F1 12 Tf 70 660 Td (Value one) Tj ET\nBT /F1 12 Tf 310 660 Td (Value two) Tj ET\nq 80 0 0 60 60 550 cm /Im0 Do Q";
+const stream="BT /F1 18 Tf 1 0 0 rg 60 780 Td (Editable title) Tj ET\nBT /F1 12 Tf 0 0 0 rg 60 750 Td (Native editable paragraph) Tj ET\n0 0 0 RG 1.5 w 60 720 m 540 720 l 60 680 m 540 680 l 60 640 m 540 640 l 60 640 m 60 720 l 300 640 m 300 720 l 540 640 m 540 720 l S\nBT /F1 12 Tf 70 700 Td (Column A) Tj ET\nBT /F1 12 Tf 310 700 Td (Column B) Tj ET\nBT /F1 12 Tf 70 660 Td (Value one) Tj ET\nBT /F1 12 Tf 310 660 Td (Value two) Tj ET\nq 80 0 0 60 60 550 cm /Im0 Do Q\n0 0 0 RG 1 w 60 450 m 540 450 l 60 410 m 540 410 l 60 370 m 540 370 l 60 370 m 60 450 l 300 370 m 300 450 l 540 370 m 540 450 l S\nBT /F1 12 Tf 70 430 Td (Second grid) Tj ET\nBT /F1 12 Tf 310 430 Td (Column D) Tj ET\nBT /F1 12 Tf 70 390 Td (Value three) Tj ET\nBT /F1 12 Tf 310 390 Td (Value four) Tj ET\nBT /F1 10 Tf 295 25 Td (1) Tj ET";
 const objects=["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Kids [3 0 R] /Count 1 >>","<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> /Contents 5 0 R >>","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>","<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream","<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 25 >>\nstream\nFF000000FF000000FFFFCC00>\nendstream"];
 let pdf="%PDF-1.4\n", offsets=[0];
 for(let i=0;i<objects.length;i++){offsets.push(pdf.length);pdf+=(i+1)+" 0 obj\n"+objects[i]+"\nendobj\n";}
@@ -33,7 +33,7 @@ try{
  const buf=Buffer.from(output), entries=new Map();let pos=0;
  while(buf.readUInt32LE(pos)===0x04034b50){const len=buf.readUInt32LE(pos+18),n=buf.readUInt16LE(pos+26),extra=buf.readUInt16LE(pos+28);const name=buf.toString("utf8",pos+30,pos+30+n);const start=pos+30+n+extra;entries.set(name,buf.subarray(start,start+len));pos=start+len;}
  const xml=entries.get("word/document.xml").toString("utf8");
- assert.match(xml,/Editable title/);assert.match(xml,/Native editable paragraph/);assert.match(xml,/<w:tbl>/);assert.match(xml,/Column A/);assert.match(xml,/Value two/);assert.match(xml,/<w:drawing>/);
+ assert.match(xml,/Editable title/);assert.match(xml,/Native editable paragraph/);assert.equal((xml.match(/<w:tbl>/g)||[]).length,2);assert.match(xml,/Second grid/);assert.match(xml,/Value four/);assert.match(xml,/w:color w:val="000000"/);assert.match(xml,/<w:footerReference/);assert.match(entries.get("word/footer1.xml").toString("utf8"),/w:instr="PAGE"/);assert.match(xml,/Column A/);assert.match(xml,/Value two/);assert.match(xml,/<w:drawing>/);
  assert.ok([...entries.keys()].some(k=>k.startsWith("word/media/graphic")));assert.ok(![...entries.keys()].some(k=>k.startsWith("word/media/page")));
  console.log("SUCCESS: native text, native table and separate image in DOCX",buf.length);
 }finally{if(browser)await browser.close();server.close();}
