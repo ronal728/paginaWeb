@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
 // Check paragraph grouping and native Word alignment separately from PDF rendering.
-const {groupParagraphs,editableLayoutDocx,shadedRegions,captionedTables,shouldJoinHyphen}=await import("../public/dashboard/pdf-editable-layout.mjs");
+const {groupParagraphs,editableLayoutDocx,shadedRegions,captionedTables,shouldJoinHyphen,definitionBlocks}=await import("../public/dashboard/pdf-editable-layout.mjs");
 const makeRow=(text,x,right,y)=>({type:"line",x,right,y:y-11,bottom:y,size:11,items:[{text,x,w:right-x,size:11,font:"Arial",color:"000000"}]});
 const fixture=[makeRow("First line of a long paragraph",50,545,100),makeRow("continues on the next line.",50,270,113),makeRow("• First bullet has a long description",50,545,140),makeRow("with a hanging continuation.",66,310,153),makeRow("[1] First reference",50,545,180),makeRow("reference continuation",70,300,193)];
 const grouped=groupParagraphs(fixture,595,{left:50,right:545});
@@ -52,6 +52,28 @@ const splitXml=new TextDecoder().decode(await editableLayoutDocx([{width:595,hei
 assert.ok(!splitXml.includes("educa-"));
 assert.ok(splitXml.includes("tiva ficticia."));
 console.log("SUCCESS: verified line-end hyphen repair; ambiguous compounds preserved");
+const descriptions=[
+ t("Network",45,100,48),t("The service receives and processes authorized requests.",135,100,390),
+ t("The application validates identity and access permissions.",135,113,390),
+ t("Traffic is restricted to the necessary connections.",135,126,350),
+ t("Identity",45,142,48),
+ t("The system verifies each account before granting access.",135,155,390),
+ t("Permissions are limited to the required resources.",135,168,375),
+ t("Administrative access is recorded for auditing.",135,181,350),
+ t("Data",45,197,32),t("Sensitive information is stored using encryption.",135,197,390),
+ t("Only approved application services can access records.",135,210,385),
+ t("Backups are verified periodically to support recovery.",135,223,385)
+];
+const definitions=definitionBlocks(descriptions,595);
+assert.equal(definitions.length,1);assert.equal(definitions[0].cells.length,3);
+assert.equal(definitions[0].matched.length,descriptions.length);
+assert.equal(definitions[0].cells[1][0][0].items[0].text,"Identity");
+assert.equal(definitions[0].cells[1][1].length,3);
+assert.equal(definitionBlocks(descriptions.filter(a=>a.x===135),595).length,0);
+const definitionXml=new TextDecoder().decode(await editableLayoutDocx([{width:595,height:842,chars:200,blocks:definitions}]).arrayBuffer());
+assert.match(definitionXml,/<w:tbl>/);assert.match(definitionXml,/w:val="nil"/);assert.match(definitionXml,/w:jc w:val="both"/);
+console.log("SUCCESS: borderless definition columns with inline and separate labels");
+
 
 
 
