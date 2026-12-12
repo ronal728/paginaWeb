@@ -8,7 +8,7 @@ export const outputs={
 };
 const raster=["JPG","PNG","WEBP","GIF","BMP","AVIF","TIFF","HEIC","ICO"];
 export function extension(name){const s=String(name).split(".").pop().toUpperCase();return ({JPEG:"JPG",TIF:"TIFF",HEIF:"HEIC"})[s]||s}
-export function available(from,to){return raster.includes(from)&&["JPG","PNG","WEBP","BMP","PDF"].includes(to)&&from!==to}
+export function available(from,to){return (from==="PDF"&&["DOCX","TXT","PNG","JPG","WEBP"].includes(to))||(raster.includes(from)&&["JPG","PNG","WEBP","BMP","PDF"].includes(to)&&from!==to)}
 export function dimensionsOk(w,h){return Number.isSafeInteger(w)&&Number.isSafeInteger(h)&&w>0&&h>0&&w<=8192&&h<=8192&&w*h<=MAX_PIXELS}
 export function validateFile(file,from){
  if(!file)throw Error("Selecciona un archivo.");
@@ -18,6 +18,7 @@ export function validateFile(file,from){
 // Recognize only expected raster signatures, never decode SVG or HTML as images.
 export function signature(bytes,format){
  const b=bytes, str=(i,n)=>String.fromCharCode(...b.subarray(i,i+n));
+ if(format==="PDF")return str(0,5)==="%PDF-";
  if(format==="JPG")return b[0]===255&&b[1]===216&&b[2]===255;
  if(format==="PNG")return b[0]===137&&str(1,3)==="PNG"&&b[4]===13&&b[5]===10&&b[6]===26&&b[7]===10;
  if(format==="WEBP")return str(0,4)==="RIFF"&&str(8,4)==="WEBP";

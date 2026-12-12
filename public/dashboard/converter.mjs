@@ -1,4 +1,5 @@
 import {MAX_BYTES,MAX_PIXELS,categories,outputs,available,extension,dimensionsOk,validateFile,signature,bmpBytes,imagePdf} from "./converter-core.mjs";
+import {convertPdf} from "./pdf-converter.mjs";
 export function installConverter(win){
  const doc=win.document,$=id=>doc.getElementById(id);
  const from=$("cv-from"),to=$("cv-to"),input=$("cv-file"),convert=$("cv-convert"),drop=$("cv-drop");
@@ -10,13 +11,15 @@ export function installConverter(win){
  function status(text,error=false){$("cv-result").textContent=text;$("cv-result").dataset.error=String(error)}
  function refresh(){
   const ready=available(from.value,to.value);
+  for(const opt of to.options)opt.textContent=(names[opt.value]||opt.value)+(available(from.value,opt.value)?"":" · pendiente");
   icon($("cv-from-icon"),from.value);icon($("cv-to-icon"),to.value);
-  $("cv-mode").dataset.ready=String(ready);$("cv-mode").textContent=ready?"Disponible · procesado en este navegador. Algunos formatos dependen de su compatibilidad.":"Próximamente · requiere motor de conversión adicional.";
+  $("cv-mode").dataset.ready=String(ready);$("cv-mode").textContent=ready?(from.value==="PDF"?(to.value==="DOCX"||to.value==="TXT"?"Disponible · extrae texto editable, sin OCR ni diseño original.":"Disponible · todas las páginas; ZIP si hay varias."):"Disponible · procesado en este navegador. Algunos formatos dependen de su compatibilidad."):"No disponible todavía · requiere un motor adicional. Elige una conversión habilitada.";
   input.accept=from.value==="JPG"?".jpg,.jpeg":from.value==="TIFF"?".tif,.tiff":from.value==="HEIC"?".heic,.heif":"."+from.value.toLowerCase();
   $("cv-file-row").hidden=!file;$("cv-file-name").textContent=file?file.name+" · "+(file.size/1e6).toFixed(2)+" MB":"";
   let valid=false;try{validateFile(file,from.value);valid=true}catch{}
   convert.disabled=busy||!ready||!valid;
   $("cv-file-status").textContent=file?(valid?"Archivo seleccionado localmente.":"El archivo no coincide con el formato seleccionado."):"Selecciona o arrastra un archivo.";
+  convert.textContent=busy?"Convirtiendo…":!ready?"Conversión aún no disponible":!valid?"Selecciona un archivo para convertir":"⟳ Convertir archivo";
   for(const b of doc.querySelectorAll("[data-cv-pair]"))b.setAttribute("aria-pressed",String(b.dataset.cvPair===from.value+":"+to.value));
  }
  function choose(cat,source,target){if(busy)return;category=cat;for(const b of doc.querySelectorAll("[data-cv-cat]"))b.setAttribute("aria-pressed",String(b.dataset.cvCat===cat));setOptions(from,categories[cat],source);setOptions(to,outputs[from.value]||[],target);status("");refresh()}
@@ -43,19 +46,23 @@ export function installConverter(win){
   try{
    validateFile(selected,source);
    if(!signature(new Uint8Array(await selected.slice(0,64).arrayBuffer()),source))throw Error("La firma del archivo no coincide con el formato.");
+   let blob, outputExtension=target.toLowerCase();
+   if(source==="PDF"){
+    const result=await convertPdf(selected,target,doc,message=>status(message));blob=result.blob;outputExtension=result.extension;
+   }else{
    if(typeof win.createImageBitmap!=="function")throw Error("Tu navegador no admite el decodificador local.");
    try{bitmap=await win.createImageBitmap(selected)}catch{throw Error("Tu navegador no puede decodificar esta imagen o está dañada.")}
    const w=bitmap.width,h=bitmap.height;if(!dimensionsOk(w,h))throw Error("La imagen supera el límite de 12 megapíxeles u 8192 píxeles por lado.");
    canvas=doc.createElement("canvas");canvas.width=w;canvas.height=h;const ctx=canvas.getContext("2d");if(!ctx)throw Error("No se pudo preparar el lienzo.");
    if(["JPG","PDF","BMP"].includes(target)){ctx.fillStyle="#ffffff";ctx.fillRect(0,0,w,h)}
    ctx.drawImage(bitmap,0,0);
-   let blob;
    if(target==="BMP")blob=new Blob([bmpBytes(ctx.getImageData(0,0,w,h).data,w,h)],{type:"image/bmp"});
    else if(target==="PDF")blob=imagePdf(new Uint8Array(await (await canvasBlob(canvas,"image/jpeg")).arrayBuffer()),w,h);
    else blob=await canvasBlob(canvas,{"JPG":"image/jpeg","PNG":"image/png","WEBP":"image/webp"}[target]);
+   }
    if(blob.size>50_000_000)throw Error("El resultado supera el límite de salida de 50 MB.");
    const basename=selected.name.replace(/\.[^.]+$/,"").replace(/[\\/:*?"<>|\u0000-\u001f]/g,"_").slice(0,120)||"archivo";
-   const item={name:basename+"."+target.toLowerCase(),blob,from:source,to:target};
+   const item={name:basename+"."+outputExtension,blob,from:source,to:target};
    history=[item,...history].slice(0,3);while(history.reduce((n,i)=>n+i.blob.size,0)>60_000_000)history.pop();
    renderHistory();status("Conversión finalizada. Descarga disponible en Conversiones recientes.");download(item);
   }catch(error){status(error instanceof Error?error.message:"No se pudo convertir el archivo.",true)}
