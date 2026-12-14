@@ -24,6 +24,8 @@ npm run format
 npm run check
 ```
 
+Consulta [el estándar de código del repositorio](AGENTS.md) para la indentación, los comentarios en español y las reglas de revisión. Los comandos `npm run format:all` y `npm run format:all:check` amplían la cobertura a otros archivos propios; deben utilizarse en una rama de revisión, ya que el resto del código se normaliza de forma gradual.
+
 Prettier normaliza la presentación del código y ESLint comprueba errores estáticos de JavaScript. Estas revisiones no sustituyen las pruebas funcionales ni las auditorías de seguridad. El PDF de CyberShield se reconstruye mediante el script de compilación y se verifica por SHA-256.
 
 ## Docker (desarrollo local)
