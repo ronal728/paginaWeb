@@ -5,7 +5,7 @@ import legacy from "../lib/dashboard-auth.cjs";
 const admin="12345678-1234-1234-1234-123456789012",member="12345678-1234-1234-1234-123456789013";
 const cfg=users.config({CYBERDEFENSE_AUTH_ORIGIN:"https://example.vercel.app",CYBERDEFENSE_SUPABASE_URL:"https://example.supabase.co",CYBERDEFENSE_SUPABASE_PUBLISHABLE_KEY:"sb_publishable_example",CYBERDEFENSE_SESSION_KEY:"ab".repeat(32),CYBERDEFENSE_ADMIN_USER_ID:admin,CYBERDEFENSE_REGISTRATION_ENABLED:"true"});
 const now=1700000000000, req=(p,options={})=>new Request(cfg.origin+p,options),post=(p,data)=>req(p,{method:"POST",headers:{"Content-Type":"application/json",Origin:cfg.origin},body:JSON.stringify(data)});
-const valid={email:"test@example.com",password:"example-password",first_name:"Test",last_name:"User",consent:true};
+const valid={email:"test@example.com",password:"example-password",first_name:"Test",last_name:"User",consent:true,terms:true};
 const signed=id=>users.SESSION+"="+legacy.seal({kind:"cd-user",aud:cfg.origin,sub:id,exp:now/1000+600},cfg);
 test("public pages stay public; private routes fail closed without configuration",async()=>{
  assert.equal(await users.gate(req("/"),{cfg:null,now}),null);
@@ -15,7 +15,7 @@ test("public pages stay public; private routes fail closed without configuration
 test("registration validates origin, consent, password and enabled flag",async()=>{
  const never=()=>{throw Error("unexpected upstream")};
  assert.equal((await users.gate(post("/api/auth/register",valid),{cfg:{...cfg,registration:false},now,fetcher:never})).status,503);
- for(const v of [{...valid,consent:false},{...valid,password:"short"},{...valid,last_name:""}])assert.equal((await users.gate(post("/api/auth/register",v),{cfg,now,fetcher:never})).status,400);
+ for(const v of [{...valid,consent:false},{...valid,terms:false},{...valid,password:"short"},{...valid,last_name:""}])assert.equal((await users.gate(post("/api/auth/register",v),{cfg,now,fetcher:never})).status,400);
  assert.equal((await users.gate(req("/api/auth/login",{method:"POST",headers:{Origin:"https://evil.example"}}),{cfg,now,fetcher:never})).status,403);
 });
 test("registration sends only validated profile data, does not issue a user session",async()=>{
