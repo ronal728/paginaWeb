@@ -3638,3 +3638,10 @@ video {
     animation: none;
   }
 }
+
+@media (max-width: 760px) {
+  .nav .nav-links {
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+}
