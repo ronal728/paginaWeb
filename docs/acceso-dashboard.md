@@ -13,3 +13,7 @@ Probar registro y confirmación por correo, Google, login, expiración y logout 
 ## Comprobación de contraseñas comprometidas
 
 Los nuevos registros desde el formulario consultan Pwned Passwords por rango SHA-1 con respuesta acolchada. El hash es temporal para consultar, no para almacenar contraseñas. Si la consulta falla, no se registra la cuenta. Esta comprobación de aplicación no impide llamadas directas al proveedor Auth y no elimina el aviso nativo de Supabase Free; no equivale a protección universal. Mantener el registro cerrado hasta configurar CAPTCHA nativo, mínimos de contraseña del proveedor, confirmación de correo, política legal definitiva y pruebas reales. Rotar la clave de sesión de pruebas antes de producción, generándola localmente y guardándola directamente en Vercel.
+
+## Turnstile
+
+Widget administrado con clave pública en login.mjs, dominio de vista previa autorizado y pre-clearance desactivado. El formulario de correo envía el token bajo gotrue_meta_security.captcha_token a Supabase Auth; no consumir el token antes en otro verificador. En Supabase Attack Protection, seleccionar Cloudflare Turnstile e introducir directamente la clave secreta. Activar únicamente tras comprobar el widget y probar el login. Las rutas OAuth no deben considerarse protegidas por este control de correo; requieren revisión separada. Mantener el registro público cerrado hasta completar los demás requisitos.
