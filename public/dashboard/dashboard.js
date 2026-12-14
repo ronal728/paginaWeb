@@ -121,3 +121,8 @@ installClickSpark(window);
 installConverter(window);
 
 installLiveMonitoring(window);
+
+$("logout")?.addEventListener("click",async()=>{
+ const button=$("logout");button.disabled=true;
+ try{const r=await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin",redirect:"manual",cache:"no-store"});if(r.type==="opaqueredirect"||r.status===303){location.replace("/acceso/index.html");return;}throw Error("logout");}catch{$("logout-status").textContent="No se pudo cerrar la sesión. Intenta nuevamente.";button.disabled=false;}
+});
