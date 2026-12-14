@@ -17,5 +17,5 @@ Estas instrucciones se aplican a todo el código propio del repositorio, tanto e
 - Separar cambios de formato y documentación de cambios funcionales.
 - Revisar diferencias, ejecutar las pruebas y verificar el diseño y la seguridad antes de fusionar con main.
 - Mantener intactos textos visibles, estilos, rutas, variables de Supabase, políticas de acceso, CSP y demás controles durante una limpieza.
-- Usar npm run format y npm run check para la validación existente. Los comandos format:all y format:all:check amplían la cobertura de Prettier; aplicar el primero en una rama de revisión y evaluar sus diferencias antes de publicar.
+- Usar npm run format y npm run check para la validación existente. Los comandos format:all y format:all:check cubren el código propio configurado; el segundo se exige en GitHub Actions. Aplicar el primero en una rama de revisión y evaluar sus diferencias antes de publicar.
 - Para Python, SQL, Docker y otros formatos no cubiertos por Prettier, revisar con herramientas compatibles y sin introducir dependencias o servicios de pago sin autorización.

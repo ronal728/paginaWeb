@@ -9,3 +9,7 @@ indent_size = 2
 
 [*.{html,css,js,mjs,cjs,json}]
 trim_trailing_whitespace = true
+
+[*.py]
+indent_size = 4
+trim_trailing_whitespace = true

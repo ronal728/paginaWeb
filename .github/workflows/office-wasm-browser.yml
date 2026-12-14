@@ -3,11 +3,11 @@ on:
   push:
     branches: [feat/office-wasm-validation]
     paths:
-      - '.github/workflows/office-wasm-browser.yml'
-      - 'scripts/prepare-office-engine.cjs'
-      - 'public/dashboard/office-engine.mjs'
-      - 'public/dashboard/converter.mjs'
-      - 'vercel.json'
+      - ".github/workflows/office-wasm-browser.yml"
+      - "scripts/prepare-office-engine.cjs"
+      - "public/dashboard/office-engine.mjs"
+      - "public/dashboard/converter.mjs"
+      - "vercel.json"
   workflow_dispatch:
 permissions:
   contents: read

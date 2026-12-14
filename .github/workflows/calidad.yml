@@ -2,9 +2,47 @@ name: Calidad del código
 on:
   push:
     branches: [feat/ciberseguridad-dos-proyectos, main]
-    paths: ['public/index.html', 'public/styles.css', 'public/main.js', 'public/theme-init.js', 'public/dashboard/**', 'public/acceso/**', 'api/**', 'lib/**', 'middleware.ts', 'scripts/**', 'report-source/**', 'vercel.json', 'package.json', 'package-lock.json', '.prettierrc.json', 'eslint.config.mjs', '.github/workflows/calidad.yml']
+    paths:
+      [
+        "public/**",
+        "api/**",
+        "lib/**",
+        "middleware.ts",
+        "scripts/**",
+        "docker/**",
+        "tools/**",
+        ".editorconfig",
+        "report-source/**",
+        "vercel.json",
+        "package.json",
+        "package-lock.json",
+        ".prettierrc.json",
+        ".prettierignore",
+        "compose.yaml",
+        "eslint.config.mjs",
+        ".github/workflows/calidad.yml",
+      ]
   pull_request:
-    paths: ['public/index.html', 'public/styles.css', 'public/main.js', 'public/theme-init.js', 'public/dashboard/**', 'public/acceso/**', 'api/**', 'lib/**', 'middleware.ts', 'scripts/**', 'report-source/**', 'vercel.json', 'package.json', 'package-lock.json', '.prettierrc.json', 'eslint.config.mjs', '.github/workflows/calidad.yml']
+    paths:
+      [
+        "public/**",
+        "api/**",
+        "lib/**",
+        "middleware.ts",
+        "scripts/**",
+        "docker/**",
+        "tools/**",
+        ".editorconfig",
+        "report-source/**",
+        "vercel.json",
+        "package.json",
+        "package-lock.json",
+        ".prettierrc.json",
+        ".prettierignore",
+        "compose.yaml",
+        "eslint.config.mjs",
+        ".github/workflows/calidad.yml",
+      ]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,11 +56,16 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
-          node-version: '24'
+          node-version: "24"
           package-manager-cache: false
       - name: Instalar herramientas de desarrollo
         run: npm ci --ignore-scripts --no-audit --no-fund
+      # Comprueba el formato de todo el código propio cubierto por Prettier.
       - name: Validar código formateado
         run: |
+          npm run format:all:check
           npm run check
           node scripts/assemble-cybershield-report.cjs
+      # Valida la sintaxis de Python sin ejecutar los servicios locales.
+      - name: Verificar sintaxis de Python
+        run: python3 -m py_compile docker/smoke-test.py tools/local-converter/server.py tools/local-converter/worker.py

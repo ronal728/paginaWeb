@@ -12,6 +12,7 @@ EXPECTED_SHA256 = "822af0bc2aa456c366857bdf7b6cf56028e123d085b88ade596b4f0145e1e
 HEADERS = json.loads((ROOT / "vercel.json").read_text())["headers"][0]["headers"]
 
 
+# Comprueba el código HTTP y las cabeceras previstas para cada respuesta.
 def fetch(path, expected=200):
     try:
         response = urllib.request.urlopen(BASE + path, timeout=10)
@@ -26,6 +27,7 @@ def fetch(path, expected=200):
         return response.read(), response.headers.get_content_type()
 
 
+# Comprueba disponibilidad, recursos estáticos, integridad y rutas restringidas.
 assert fetch("/healthz")[0] == b"ok\n"
 html, _ = fetch("/")
 assert b"Ronal Estudio" in html

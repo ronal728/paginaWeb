@@ -19,16 +19,15 @@ export async function verifyFile(file, reference, subtle) {
   const bytes = await file.arrayBuffer();
   if (bytes.byteLength !== file.size || bytes.byteLength > MAX_FILE_BYTES)
     throw new Error("No se pudo leer el archivo completo.");
-  const digest = Array.from(
-    new Uint8Array(await subtle.digest("SHA-256", bytes)),
-    b => b.toString(16).padStart(2, "0")
+  const digest = Array.from(new Uint8Array(await subtle.digest("SHA-256", bytes)), (b) =>
+    b.toString(16).padStart(2, "0")
   ).join("");
   return { digest, matches: digest === expected };
 }
 
 // Conecta el verificador con los controles de la interfaz.
 export function installIntegrityVerifier(doc, cryptoApi) {
-  const $ = id => doc.getElementById(id);
+  const $ = (id) => doc.getElementById(id);
   const fileInput = $("hash-file"),
     reference = $("hash-reference"),
     button = $("hash-button"),
