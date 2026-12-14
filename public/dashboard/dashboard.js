@@ -3,11 +3,12 @@ import {createAnimatedContent} from "./animated-content.mjs";
 import {installClickSpark} from "./click-spark.mjs";
 import {installIntegrityVerifier} from "./integrity.mjs";
 import {installConverter} from "./converter.mjs";
+import {installLiveMonitoring} from "./live-monitor.mjs";
 const reveal = createAnimatedContent(window);
 const $ = id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node};
 const svgEl=(tag,attrs={})=>{const node=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));return node};
-let samples=[...traffic], threshold=3, view="overview", risk=12;
+let samples=[...traffic], threshold=3, view="live-monitor", risk=12;
 const stats=statistics(baseline);
 const currentAnomalies=()=>anomalies(samples,baseline,threshold);
 function navigate(next){
@@ -42,7 +43,7 @@ function renderEvents(){
   if(!rows.length){const tr=el("tr"),td=el("td","Sin coincidencias.","empty");td.colSpan=5;tr.append(td);body.append(tr)}
  }
 }
-$("search").addEventListener("input",()=>{if(view!=="overview"&&view!=="firewall")navigate("firewall");renderEvents()});
+$("search").addEventListener("input",()=>{if(view!=="overview"&&view!=="firewall"&&view!=="live-monitor")navigate("firewall");if(view==="live-monitor")return;renderEvents()});
 $("severity").addEventListener("change",renderEvents);
 function renderChart(){
  const hits=currentAnomalies(), set=new Map(hits.map(a=>[a.i,a]));
@@ -112,9 +113,11 @@ try{applyTheme(localStorage.getItem("ronal-theme")==="light"?"light":"dark")}cat
 function toggleTheme(){const next=document.documentElement.dataset.theme==="dark"?"light":"dark";applyTheme(next);try{localStorage.setItem("ronal-theme",next)}catch{}}
 $("theme").addEventListener("click",toggleTheme);$("theme-settings").addEventListener("click",toggleTheme);
 renderMetrics();renderEvents();renderChart();renderVulnerabilities();renderAssets();
-reveal.show(document.querySelectorAll(".top, .notice, #overview .panel"));
+reveal.show(document.querySelectorAll(".top, .notice, #live-monitor .panel"));
 
 
 installClickSpark(window);
 
 installConverter(window);
+
+installLiveMonitoring(window);
