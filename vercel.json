@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "buildCommand": "node scripts/assemble-cybershield-report.cjs && node scripts/assemble-certificates.cjs && node scripts/prepare-pdf-engine.cjs && node scripts/prepare-office-engine.cjs",
-  "installCommand": "cp package-lock.json /tmp/cd-auth-original-lock.json && npm install --save-exact --ignore-scripts --no-audit --no-fund @vercel/functions@3.11.3 && node -e 'const a=require(\"/tmp/cd-auth-original-lock.json\").packages,b=require(\"./package-lock.json\").packages;const changes={};for(const k of new Set([...Object.keys(a),...Object.keys(b)])){if(JSON.stringify(a[k])!==JSON.stringify(b[k]))changes[k]=b[k]??null}console.log(\"CD_AUTH_LOCK_DELTA \"+JSON.stringify(changes))'",
+  "installCommand": "cp package-lock.json /tmp/cd-auth-lock.json && npm install --save-exact --ignore-scripts --no-audit --no-fund @vercel/functions@3.11.3 && node scripts/auth-lock-delta.cjs",
   "outputDirectory": "public",
   "headers": [
     {
