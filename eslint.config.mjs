@@ -14,9 +14,28 @@ export default [
       ecmaVersion: 2022,
       sourceType: "script",
       globals: Object.fromEntries(
-        ["window","document","location","URL","fetch","Blob","Element","setTimeout","HTMLImageElement","performance","cancelAnimationFrame","requestAnimationFrame","getComputedStyle","ResizeObserver","clearTimeout","Node","IntersectionObserver","matchMedia","localStorage","Event"].map(
-          (name) => [name, "readonly"]
-        )
+        [
+          "window",
+          "document",
+          "location",
+          "URL",
+          "fetch",
+          "Blob",
+          "Element",
+          "setTimeout",
+          "HTMLImageElement",
+          "performance",
+          "cancelAnimationFrame",
+          "requestAnimationFrame",
+          "getComputedStyle",
+          "ResizeObserver",
+          "clearTimeout",
+          "Node",
+          "IntersectionObserver",
+          "matchMedia",
+          "localStorage",
+          "Event",
+        ].map((name) => [name, "readonly"])
       ),
     },
     rules,
@@ -26,7 +45,12 @@ export default [
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "commonjs",
-      globals: { require: "readonly", __dirname: "readonly", Buffer: "readonly", console: "readonly" },
+      globals: {
+        require: "readonly",
+        __dirname: "readonly",
+        Buffer: "readonly",
+        console: "readonly",
+      },
     },
     rules,
   },

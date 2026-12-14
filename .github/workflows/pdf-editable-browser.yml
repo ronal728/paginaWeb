@@ -3,11 +3,11 @@ on:
   push:
     branches: [feat/office-wasm-validation]
     paths:
-      - '.github/workflows/pdf-editable-browser.yml'
-      - 'public/dashboard/pdf-editable-layout.mjs'
-      - 'public/dashboard/pdf-converter.mjs'
-      - 'public/dashboard/document-zip.mjs'
-      - 'scripts/pdf-editable-smoke.mjs'
+      - ".github/workflows/pdf-editable-browser.yml"
+      - "public/dashboard/pdf-editable-layout.mjs"
+      - "public/dashboard/pdf-converter.mjs"
+      - "public/dashboard/document-zip.mjs"
+      - "scripts/pdf-editable-smoke.mjs"
   workflow_dispatch:
 permissions:
   contents: read

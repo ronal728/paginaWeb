@@ -14,6 +14,7 @@ RUN apk upgrade --no-cache busybox busybox-binsh ssl_client libcrypto3 libssl3 \
     && apk info -e busybox busybox-binsh ssl_client libcrypto3 libssl3
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/public/ /srv/portafolio/
+# El proceso final no se ejecuta como root.
 USER 101:101
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1

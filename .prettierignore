@@ -1,0 +1,7 @@
+# Dependencias y recursos generados: no modificar con Prettier.
+node_modules/
+public/dashboard/vendor/
+public/assets/
+report-source/
+package-lock.json
+.vercel/

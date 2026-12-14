@@ -29,8 +29,12 @@ export function createAnimatedContent(win) {
 
   // No anima elementos con el foco activo para proteger la navegación por teclado.
   function play(element, index) {
-    if (preference.matches || typeof element.animate !== "function" ||
-        element.contains(win.document.activeElement)) return;
+    if (
+      preference.matches ||
+      typeof element.animate !== "function" ||
+      element.contains(win.document.activeElement)
+    )
+      return;
     const distance = compact.matches ? 20 : 34;
     const animation = element.animate(
       [
@@ -41,8 +45,12 @@ export function createAnimatedContent(win) {
     );
     running.set(element, animation);
     animation.finished.then(
-      () => { if (running.get(element) === animation) running.delete(element); },
-      () => { if (running.get(element) === animation) running.delete(element); }
+      () => {
+        if (running.get(element) === animation) running.delete(element);
+      },
+      () => {
+        if (running.get(element) === animation) running.delete(element);
+      }
     );
   }
 
@@ -55,22 +63,27 @@ export function createAnimatedContent(win) {
       visible.forEach(play);
       return;
     }
-    observer = new win.IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting || !waiting.has(entry.target)) continue;
-        const index = waiting.get(entry.target);
-        waiting.delete(entry.target);
-        observer?.unobserve(entry.target);
-        play(entry.target, index);
-      }
-    }, { threshold: 0.1 });
+    observer = new win.IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting || !waiting.has(entry.target)) continue;
+          const index = waiting.get(entry.target);
+          waiting.delete(entry.target);
+          observer?.unobserve(entry.target);
+          play(entry.target, index);
+        }
+      },
+      { threshold: 0.1 }
+    );
     visible.forEach((element, index) => {
       waiting.set(element, index);
       observer.observe(element);
     });
   }
 
-  const onPreference = () => { if (preference.matches) cancel(); };
+  const onPreference = () => {
+    if (preference.matches) cancel();
+  };
   if (preference.addEventListener) preference.addEventListener("change", onPreference);
   else preference.addListener?.(onPreference);
 

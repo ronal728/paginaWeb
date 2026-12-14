@@ -3,24 +3,24 @@ on:
   push:
     branches: [main, feat/ciberseguridad-dos-proyectos]
     paths:
-      - 'public/**'
-      - 'docker/**'
-      - 'scripts/**'
-      - 'report-source/**'
-      - 'compose.yaml'
-      - '.dockerignore'
-      - 'vercel.json'
-      - '.github/workflows/contenedor.yml'
+      - "public/**"
+      - "docker/**"
+      - "scripts/**"
+      - "report-source/**"
+      - "compose.yaml"
+      - ".dockerignore"
+      - "vercel.json"
+      - ".github/workflows/contenedor.yml"
   pull_request:
     paths:
-      - 'public/**'
-      - 'docker/**'
-      - 'scripts/**'
-      - 'report-source/**'
-      - 'compose.yaml'
-      - '.dockerignore'
-      - 'vercel.json'
-      - '.github/workflows/contenedor.yml'
+      - "public/**"
+      - "docker/**"
+      - "scripts/**"
+      - "report-source/**"
+      - "compose.yaml"
+      - ".dockerignore"
+      - "vercel.json"
+      - ".github/workflows/contenedor.yml"
   workflow_dispatch:
 permissions:
   contents: read
