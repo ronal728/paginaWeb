@@ -13,13 +13,26 @@
  <section class="access" aria-labelledby="title">
   <a class="brand" href="../index.html#inicio"><span class="brand-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 43 10v16c0 9-8 16-19 20C13 42 5 35 5 26V10Z"/><rect x="17" y="21" width="14" height="13" rx="2"/><path d="M20 21v-5a4 4 0 0 1 8 0v5"/></svg></span>Ronal Estudio</a>
   <div class="form">
-   <div class="eyebrow"><span></span> ACCESO PRIVADO</div>
-   <h1 id="title">Bienvenido de nuevo.</h1>
-   <p>Inicia sesión para acceder a tu centro de seguridad y monitoreo.</p>
-   <a class="sign-in" href="/api/auth/start"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.25.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.69.08-.68.08-.68 1.13.08 1.73 1.16 1.73 1.16 1 .1 1.74 1.74 3.27 1.25.1-.73.4-1.23.72-1.51-2.5-.29-5.13-1.25-5.13-5.56 0-1.23.44-2.24 1.15-3.03-.12-.29-.5-1.43.11-2.98 0 0 .94-.3 3.09 1.16a10.74 10.74 0 0 1 5.62 0c2.15-1.46 3.09-1.16 3.09-1.16.61 1.55.23 2.69.11 2.98.72.79 1.15 1.8 1.15 3.03 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.04.76 2.1v2.77c0 .3.2.65.78.54A11.25 11.25 0 0 0 12 .75Z"/></svg>Continuar con GitHub <span aria-hidden="true">→</span></a>
+   <div class="eyebrow"><span></span> ACCESO AL DASHBOARD</div>
+   <h1 id="title">Crea tu cuenta.</h1>
+   <p id="auth-description">Únete a CyberDefense Center y accede a nuestras herramientas.</p>
+   <div class="auth-tabs" role="group" aria-label="Tipo de acceso"><button type="button" id="register-tab" aria-pressed="true">Registrarse</button><button type="button" id="login-tab" aria-pressed="false">Iniciar sesión</button></div>
+   <form id="account-form" class="account-form" method="post" action="/api/auth/register">
+    <div class="name-fields" id="name-fields">
+     <label>Nombre<input id="first-name" name="first_name" autocomplete="given-name" placeholder="Tu nombre" required maxlength="80"></label>
+     <label>Apellido<input id="last-name" name="last_name" autocomplete="family-name" placeholder="Tu apellido" required maxlength="80"></label>
+    </div>
+    <label>Correo electrónico<input id="email" name="email" type="email" autocomplete="email" placeholder="nombre@correo.com" required maxlength="254"></label>
+    <label>Contraseña<span class="password-field"><input id="password" name="password" type="password" autocomplete="new-password" placeholder="Mínimo 12 caracteres" required minlength="12" maxlength="72"><button id="show-password" type="button" aria-label="Mostrar contraseña" aria-pressed="false">Ver</button></span></label>
+    <p id="password-help" class="field-help">Utiliza una contraseña única de al menos 12 caracteres.</p>
+    <label id="consent-label" class="consent"><input id="consent" type="checkbox" required> <span>Acepto el uso de mis datos para crear y gestionar mi cuenta. <a href="./privacidad.html">Información de privacidad</a>.</span></label>
+    <button class="sign-in" id="auth-submit" type="submit" disabled>Crear cuenta <span aria-hidden="true">→</span></button>
+   </form>
+   <div class="or"><span>o continúa con</span></div>
+   <a class="google-button" href="/api/auth/google"><svg width="21" height="21" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.2 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.74 6C44.42 38.02 46.98 31.87 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.5 24c0-1.59.27-3.13.79-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.74-6c-2.15 1.44-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>Continuar con Google</a>
    <div id="auth-message" role="status" hidden></div>
    <div class="divider"></div>
-   <p class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg><span>Solo cuentas autorizadas. No almacenamos tu contraseña de GitHub.</span></p>
+   <p class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg><span>Tu contraseña será gestionada por el proveedor de autenticación. Los datos privados del firewall quedan reservados al administrador.</span></p>
    <a class="return" href="../index.html#inicio">← Volver al portafolio</a>
   </div>
   <footer>© 2026 Ronal Estudio · CyberDefense Center</footer>
@@ -30,7 +43,7 @@
   <div class="show-content">
    <div class="shield"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 43 10v16c0 9-8 16-19 20C13 42 5 35 5 26V10Z"/><path d="m15 24 6 6 12-12"/></svg></div>
    <h2>La seguridad comienza con el acceso.</h2>
-   <p id="feature">Monitorea la disponibilidad de tu infraestructura y protege tus herramientas desde un mismo espacio.</p>
+   <p id="feature">Convierte documentos, verifica archivos y consulta herramientas de seguridad desde un mismo espacio.</p>
    <div class="feature-dots" aria-hidden="true"><i></i><i></i><i></i></div>
    <div class="feature-strip"><div><b>01</b><small>Monitoreo</small></div><div><b>02</b><small>Integridad</small></div><div><b>03</b><small>Conversión privada</small></div></div>
   </div>
