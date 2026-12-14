@@ -69,3 +69,18 @@ test("registration fails closed when password screening fails; existing login un
   assert.equal(calls,1);assert.equal(r.status,503);assert.equal((await r.json()).status,"password_check_unavailable");
  }
 });
+
+test("Turnstile token is forwarded to Supabase Auth and invalid input is rejected",async()=>{
+ const token="mock-turnstile-token";
+ let calls=0;
+ const mock=async(url,opts)=>{
+  calls++;
+  if(url.includes("grant_type=password")){const data=JSON.parse(opts.body);assert.deepEqual(data.gotrue_meta_security,{captcha_token:token});return Response.json({access_token:"mock"});}
+  if(url.includes("/rest/v1/consent_receipts"))return Response.json([{policy_version:"1.0"}]);
+  return Response.json({id:member,email_confirmed_at:"2026-01-01",role:"authenticated"});
+ };
+ const response=await users.gate(post("/api/auth/login",{...valid,captcha_token:token}),{cfg,now,fetcher:mock});
+ assert.equal(response.status,200);assert.equal(calls,3);
+ const bad=await users.gate(post("/api/auth/login",{...valid,captcha_token:"x".repeat(2049)}),{cfg,now,fetcher:()=>{throw Error("unexpected provider call");}});
+ assert.equal(bad.status,400);
+});
