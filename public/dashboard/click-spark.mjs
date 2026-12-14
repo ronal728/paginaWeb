@@ -2,6 +2,7 @@
 // Reference: https://reactbits.dev/c/animations/click-spark
 export const SPARK_COUNT = 8;
 export const SPARK_DURATION = 400;
+// Calcula la geometría y opacidad de cada destello a partir del progreso.
 export function sparkSegments(progress, count = SPARK_COUNT) {
   const p = Math.min(1, Math.max(0, progress));
   const eased = p * (2 - p);
@@ -15,6 +16,7 @@ export function sparkSegments(progress, count = SPARK_COUNT) {
   });
 }
 
+// Crea una capa de dibujo decorativa sin alterar los controles del dashboard.
 export function installClickSpark(win) {
   const doc = win.document;
   const reduced = win.matchMedia("(prefers-reduced-motion: reduce)");
@@ -25,6 +27,7 @@ export function installClickSpark(win) {
   if (!ctx) return;
   doc.body.append(canvas);
   let bursts = [], frame = 0, width = 0, height = 0;
+  // Ajusta el lienzo a la pantalla y limita su densidad de píxeles.
   function resize() {
     width = canvas.clientWidth; height = canvas.clientHeight;
     const ratio = Math.min(win.devicePixelRatio || 1, 2);
@@ -37,6 +40,7 @@ export function installClickSpark(win) {
     frame = 0; bursts = [];
     ctx.clearRect(0, 0, width, height);
   }
+  // Elimina partículas vencidas y solicita otro cuadro solo si quedan destellos.
   function draw(now) {
     frame = 0;
     ctx.clearRect(0, 0, width, height);
@@ -57,6 +61,7 @@ export function installClickSpark(win) {
     ctx.globalAlpha = 1; ctx.shadowBlur = 0;
     if (bursts.length) frame = win.requestAnimationFrame(draw);
   }
+  // Solo procesa clics reales de puntero y respeta la accesibilidad.
   function onClick(event) {
     // Native click covers mouse and taps without duplicating touch events.
     // Ignore keyboard activation, synthetic clicks and reduced-motion settings.

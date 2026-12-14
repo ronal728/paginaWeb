@@ -1,7 +1,9 @@
 // Minimal ZIP (stored entries) and editable text-only DOCX writer.
 const enc=new TextEncoder();
 const table=Uint32Array.from({length:256},(_,i)=>{for(let k=0;k<8;k++)i=(i>>>1)^((i&1)?0xedb88320:0);return i>>>0});
+// Calcula el CRC-32 requerido por el formato ZIP; no es una firma criptográfica.
 export function crc32(bytes){let n=0xffffffff;for(const b of bytes)n=(n>>>8)^table[(n^b)&255];return (n^0xffffffff)>>>0}
+// Construye registros ZIP sin compresión y limita cantidad y tamaño de entradas.
 export function zipFiles(entries,mime="application/zip"){
  const parts=[],central=[];let pos=0,cdSize=0;
  if(entries.length>200)throw Error("Demasiados archivos.");
@@ -18,6 +20,7 @@ export function zipFiles(entries,mime="application/zip"){
  return new Blob([...parts,...central,end],{type:mime});
 }
 const xml=s=>String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+// Genera un documento Word editable de texto y escapa caracteres XML.
 export function textDocx(pages){
  const body=pages.map((page,i)=>(i?'<w:p><w:r><w:br w:type="page"/></w:r></w:p>':"")+page.split("\n").map(line=>'<w:p><w:r><w:t xml:space="preserve">'+xml(line)+'</w:t></w:r></w:p>').join("")).join("");
  return zipFiles([
@@ -28,6 +31,7 @@ export function textDocx(pages){
 }
 
 // Raster pages preserve rendered appearance, not editable text.
+// Conserva las páginas como imágenes; el contenido no es editable como texto.
 export function visualDocx(pages){
  if(!pages.length||pages.length>50)throw Error("Número de páginas no válido.");
  const files=[],rels=[],content=[];

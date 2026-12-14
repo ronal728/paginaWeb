@@ -1,15 +1,20 @@
 // Browser-only conversion engine. No network, no external dependencies.
+// Límites de archivo y píxeles para acotar el consumo de recursos.
 export const MAX_BYTES=20_000_000, MAX_PIXELS=12_000_000;
+// Clasificación de formatos mostrados por la interfaz.
 export const categories={all:["PDF","DOCX","DOC","ODT","RTF","TXT","JPG","PNG","WEBP","GIF","BMP","AVIF","TIFF","HEIC","SVG","ICO","PPTX","PPT","ODP","XLSX","XLS","ODS","CSV"],pdf:["PDF"],docs:["DOCX","DOC","ODT","RTF","TXT"],images:["JPG","PNG","WEBP","GIF","BMP","AVIF","TIFF","HEIC","SVG","ICO"],slides:["PPTX","PPT","ODP"],sheets:["XLSX","XLS","ODS","CSV"]};
+// Formatos de salida ofrecidos; la disponibilidad efectiva se valida aparte.
 export const outputs={
  PDF:["DOCX","PPTX","PNG","JPG","WEBP","TXT"],DOCX:["PDF","ODT","TXT","RTF"],DOC:["PDF","DOCX","ODT"],ODT:["PDF","DOCX","TXT"],RTF:["PDF","DOCX","TXT"],TXT:["PDF","DOCX"],
  PPTX:["PDF","ODP","JPG","PNG"],PPT:["PDF","PPTX"],ODP:["PDF","PPTX"],XLSX:["PDF","CSV","ODS"],XLS:["PDF","XLSX"],ODS:["PDF","XLSX","CSV"],CSV:["XLSX","PDF"],
  ...Object.fromEntries(categories.images.map(f=>[f,["JPG","PNG","WEBP","BMP","PDF","AVIF","TIFF","GIF","ICO"].filter(t=>t!==f)]))
 };
 const raster=["JPG","PNG","WEBP","GIF","BMP","AVIF","TIFF","HEIC","ICO"];
+// Normaliza extensiones equivalentes antes de validar el archivo.
 export function extension(name){const s=String(name).split(".").pop().toUpperCase();return ({JPEG:"JPG",TIF:"TIFF",HEIF:"HEIC"})[s]||s}
 export function available(from,to){return (from==="PDF"&&["DOCX","TXT","PNG","JPG","WEBP"].includes(to))||(raster.includes(from)&&["JPG","PNG","WEBP","BMP","PDF"].includes(to)&&from!==to)}
 export function dimensionsOk(w,h){return Number.isSafeInteger(w)&&Number.isSafeInteger(h)&&w>0&&h>0&&w<=8192&&h<=8192&&w*h<=MAX_PIXELS}
+// Comprueba extensión y tamaño antes de procesar datos.
 export function validateFile(file,from){
  if(!file)throw Error("Selecciona un archivo.");
  if(extension(file.name)!==from)throw Error("El archivo no coincide con el formato de origen.");
@@ -29,6 +34,7 @@ export function signature(bytes,format){
  if(["AVIF","HEIC"].includes(format))return str(4,4)==="ftyp"&& (format==="AVIF"?["avif","avis"]:["heic","heix","hevc","hevx","mif1","msf1"]).some(brand=>str(8,Math.min(24,b.length-8)).includes(brand));
  return false;
 }
+// Construye un BMP de 24 bits, con filas alineadas y transparencia sobre fondo blanco.
 export function bmpBytes(rgba,width,height){
  if(!dimensionsOk(width,height)||rgba.length!==width*height*4)throw Error("Dimensiones no válidas.");
  const stride=Math.ceil(width*3/4)*4, data=new Uint8Array(54+stride*height), v=new DataView(data.buffer);

@@ -1,13 +1,17 @@
+// Motor de conversión DOCX a PDF mediante Office/WebAssembly aislado en el navegador.
 import {textDocx} from "./document-zip.mjs";
 const base=new URL("./vendor/office/",import.meta.url);
 export const officePair=(from,to)=>from==="DOCX"&&to==="PDF";
+// Comprueba el aislamiento y las APIs requeridas antes de activar el motor.
 export const officeCompatible=win=>win.isSecureContext&&win.crossOriginIsolated&&typeof win.SharedArrayBuffer==="function"&&typeof win.WebAssembly==="object"&&typeof win.Worker==="function";
+// Validación preliminar de tamaño y marcadores PDF; no sustituye el análisis estructural.
 export function validPdf(data){
  const bytes=data instanceof Uint8Array?data:new Uint8Array(data);
  if(bytes.length<100||bytes.length>50_000_000)return false;
  const decoder=new TextDecoder();
  return decoder.decode(bytes.subarray(0,5))==="%PDF-"&&decoder.decode(bytes.subarray(-2048)).includes("%%EOF");
 }
+// Limita el tiempo de espera y libera el temporizador al finalizar.
 function deadline(promise,ms,message){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms)})]).finally(()=>clearTimeout(timer))}
 export function createOfficeEngine(win,progress=()=>{}){
  let converter=null,ready=false,loading=false,controller=null,fail=null;
@@ -17,6 +21,7 @@ export function createOfficeEngine(win,progress=()=>{}){
   if(current?.worker){current.worker.terminate();current.worker=null}
  }
  function cancel(){if(!loading)return;fail?.(Error("Activación cancelada."));stop()}
+ // Comprueba que los recursos del motor estén disponibles en el mismo origen.
  async function verifyAssets(signal){
   const paths=["browser.js","browser.worker.js","wasm/soffice.js","wasm/soffice.wasm","wasm/soffice.data","wasm/soffice.worker.js"];
   for(const path of paths){
@@ -29,6 +34,7 @@ export function createOfficeEngine(win,progress=()=>{}){
    if(path.endsWith(".wasm")&&!type.includes("application/wasm"))throw Error("Vercel no sirve el binario como application/wasm.");
   }
  }
+ // Verifica la respuesta del motor y construye un Blob descargable.
  async function convertBytes(data){
   const result=await deadline(converter.convert(data,{outputFormat:"pdf"},"document.docx"),120000,"La conversión superó el límite de 2 minutos.");
   if(!validPdf(result.data))throw Error("El motor no produjo un PDF válido.");

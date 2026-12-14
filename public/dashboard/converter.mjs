@@ -1,7 +1,9 @@
+// Controlador de la interfaz de conversión: selecciona formatos y coordina motores locales.
 import {MAX_BYTES,MAX_PIXELS,categories,outputs,available,extension,dimensionsOk,validateFile,signature,bmpBytes,imagePdf} from "./converter-core.mjs";
 import {convertPdf} from "./pdf-converter.mjs";
 import {textDocx} from "./document-zip.mjs";
 import {createOfficeEngine,officePair,officeCompatible} from "./office-engine.mjs";
+// Conecta controles, validaciones, estados de conversión y descarga.
 export function installConverter(win){
  const doc=win.document,$=id=>doc.getElementById(id);
  const from=$("cv-from"),to=$("cv-to"),input=$("cv-file"),convert=$("cv-convert"),drop=$("cv-drop");
@@ -51,13 +53,16 @@ export function installConverter(win){
  from.addEventListener("change",()=>{setOptions(to,outputs[from.value]||[]);status("");refresh()});
  to.addEventListener("change",()=>{status("");refresh()});
  $("cv-swap").addEventListener("click",()=>{const a=from.value,b=to.value;if(outputs[b]?.includes(a))choose("all",b,a);else status("Esta conversión inversa no está prevista.",true)});
+ // Comprueba el tamaño antes de admitir un archivo.
  function selectFile(f){if(busy||!f)return;if(f.size>MAX_BYTES||f.size===0){status("El archivo debe tener entre 1 byte y 20 MB.",true);return}const fmt=extension(f.name);if(!categories.all.includes(fmt)){status("Formato no reconocido.",true);return}file=f;const prev=to.value;if(fmt!==from.value)choose("all",fmt,prev);status("");refresh()}
  input.addEventListener("change",()=>{selectFile(input.files[0]);input.value=""});
  drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("cv-drag")});
  drop.addEventListener("dragleave",()=>drop.classList.remove("cv-drag"));
  drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("cv-drag");if(e.dataTransfer.files.length!==1){status("Selecciona un archivo a la vez.",true);return}selectFile(e.dataTransfer.files[0])});
  $("cv-remove").addEventListener("click",()=>{if(!busy){file=null;input.value="";status("");refresh()}});
+ // Descarga el Blob generado mediante una URL temporal del navegador.
  function download(item){const url=win.URL.createObjectURL(item.blob);const a=doc.createElement("a");a.href=url;a.download=item.name;doc.body.append(a);a.click();a.remove();win.setTimeout(()=>win.URL.revokeObjectURL(url),30000)}
+ // Actualiza el historial que muestra el convertidor.
  function renderHistory(){const root=$("cv-history");root.replaceChildren();$("cv-clear-history").hidden=!history.length;if(!history.length){const p=doc.createElement("p");p.textContent="Aún no hay conversiones en esta sesión.";root.append(p)}
  for(const item of history){const row=doc.createElement("div");row.className="cv-history-row";const symbol=doc.createElement("span");icon(symbol,item.to);const info=doc.createElement("div"),title=doc.createElement("b"),sub=doc.createElement("small");title.textContent=item.name;sub.textContent=item.from+" → "+item.to;info.append(title,sub);const button=doc.createElement("button");button.type="button";button.textContent="↓";button.setAttribute("aria-label","Descargar "+item.name);button.addEventListener("click",()=>download(item));row.append(symbol,info,button);root.append(row)}}
  $("cv-clear-history").addEventListener("click",()=>{history=[];renderHistory()});

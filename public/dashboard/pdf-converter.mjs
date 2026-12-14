@@ -1,18 +1,23 @@
+// Convierte documentos PDF de forma local mediante PDF.js y generadores DOCX/ZIP.
 import {textDocx,zipFiles,visualDocx} from "./document-zip.mjs";
 import {reconstructPage,editableLayoutDocx} from "./pdf-editable-layout.mjs";
+// Reconstruye texto a partir de los elementos y saltos de línea de PDF.js.
 export function extractPageText(items){
  let out="";for(const item of items){if(typeof item.str!=="string")continue;out+=item.str+(item.hasEOL?"\n":" ")}return out.trim();
 }
+// Aplica límites de procesamiento y selecciona salida editable, visual, texto o imagen.
 export async function convertPdf(file,target,doc,progress=()=>{},mode="layout"){
  const base=new URL("./vendor/pdfjs/",import.meta.url);
  const pdfjs=await import("./vendor/pdfjs/pdf.mjs");
  pdfjs.GlobalWorkerOptions.workerSrc=new URL("pdf.worker.mjs",base).href;
+ // Desactiva evaluación de código y XFA; limita imágenes y usa recursos del mismo origen.
  const task=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useWasm:false,disableFontFace:true,useSystemFonts:true,enableXfa:false,maxImageSize:12_000_000,cMapUrl:new URL("cmaps/",base).href,cMapPacked:true,standardFontDataUrl:new URL("standard_fonts/",base).href});
  let canvas;
  try{
   const pdf=await task.promise;
   if(pdf.numPages>50)throw Error("El PDF supera el límite de 50 páginas.");
   const layout=target==="DOCX"&&mode==="layout",visual=target==="DOCX"&&mode==="visual",textMode=!layout&&!visual&&(target==="DOCX"||target==="TXT"),pages=[],images=[];let total=0;
+  // Procesa y libera cada página para limitar el consumo de memoria.
   for(let i=1;i<=pdf.numPages;i++){
    progress("Procesando página "+i+" de "+pdf.numPages+"…");
    const page=await pdf.getPage(i);
@@ -35,6 +40,7 @@ export async function convertPdf(file,target,doc,progress=()=>{},mode="layout"){
     }
    }finally{page.cleanup()}
   }
+  // El diccionario es opcional: mejora la unión de palabras sin enviar el PDF.
   if(layout){
    progress("Reconstruyendo párrafos y tablas editables…");
    const words=new Set();
@@ -60,5 +66,6 @@ export async function convertPdf(file,target,doc,progress=()=>{},mode="layout"){
  }catch(error){
   if(error?.name==="PasswordException")throw Error("El PDF está protegido con contraseña. Usa una copia autorizada sin contraseña.");
   throw error;
+ // Libera el lienzo y destruye la tarea de PDF.js también si ocurre un error.
  }finally{if(canvas){canvas.width=0;canvas.height=0}await task.destroy()}
 }

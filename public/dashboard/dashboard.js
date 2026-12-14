@@ -1,3 +1,4 @@
+// Controlador de CyberDefense Center: navegación, visualización del laboratorio y utilidades.
 import {baseline,traffic,statistics,anomalies,events,findings} from "./model.mjs";
 import {createAnimatedContent} from "./animated-content.mjs";
 import {installClickSpark} from "./click-spark.mjs";
@@ -10,6 +11,7 @@ const svgEl=(tag,attrs={})=>{const node=document.createElementNS("http://www.w3.
 let samples=[...traffic], threshold=3, view="overview", risk=12;
 const stats=statistics(baseline);
 const currentAnomalies=()=>anomalies(samples,baseline,threshold);
+// Cambia el módulo visible del dashboard.
 function navigate(next){
  if(!document.querySelector('section[data-panel][id="'+next+'"]'))return;
  view=next;
@@ -22,12 +24,14 @@ function navigate(next){
 }
 for(const b of document.querySelectorAll("[data-view]"))b.addEventListener("click",()=>navigate(b.dataset.view));
 for(const b of document.querySelectorAll("[data-go]"))b.addEventListener("click",()=>navigate(b.dataset.go));
+// Presenta métricas del modelo de demostración, no telemetría de producción.
 function renderMetrics(){
  $("m-critical").textContent=events.filter(e=>e.severity==="Crítica").length;
  $("m-blocked").textContent=events.filter(e=>e.action==="Bloqueada").length;
  $("m-risk").textContent=risk+"/25";
  $("m-availability").textContent="99.9%";
 }
+// Dibuja los eventos de ejemplo del firewall.
 function renderEvents(){
  const query=$("search").value.trim().toLocaleLowerCase("es");
  const severity=$("severity").value;
@@ -44,6 +48,7 @@ function renderEvents(){
 }
 $("search").addEventListener("input",()=>{if(view!=="overview"&&view!=="firewall")navigate("firewall");renderEvents()});
 $("severity").addEventListener("change",renderEvents);
+// Representa las muestras y las anomalías del modelo estadístico.
 function renderChart(){
  const hits=currentAnomalies(), set=new Map(hits.map(a=>[a.i,a]));
  const w=720,h=250,left=45,right=18,top=22,bottom=36;
@@ -96,6 +101,7 @@ installIntegrityVerifier(document, crypto);
 for(const e of events.slice(0,3)){const a=el("div",undefined,"alert");a.append(el("b",e.rule),el("small",e.severity+" · "+e.time));$("alerts").append(a)}
 let assets=[{id:1,name:"Servidor RHEL (ejemplo)",type:"Servidor"},{id:2,name:"Router de laboratorio",type:"Red"},{id:3,name:"Estación de pruebas",type:"Estación"}],nextId=4,editing=null;
 function resetAssetForm(){editing=null;$("asset-form").reset();$("asset-save").textContent="Agregar";$("asset-cancel").hidden=true}
+// Actualiza la vista del inventario del laboratorio.
 function renderAssets(){
  const list=$("asset-list");list.replaceChildren();for(const a of assets){
   const row=el("div",undefined,"asset-row"),name=el("span");name.append(el("b",a.name),el("small",a.type+" · ID "+a.id));const edit=el("button","Editar"),remove=el("button","Eliminar");edit.type=remove.type="button";
@@ -107,6 +113,7 @@ function renderAssets(){
 $("asset-form").addEventListener("submit",e=>{e.preventDefault();const name=$("asset-name").value.trim();if(!name)return;const type=$("asset-type").value;if(editing===null)assets.push({id:nextId++,name,type});else assets=assets.map(a=>a.id===editing?{...a,name,type}:a);resetAssetForm();renderAssets()});
 $("asset-cancel").addEventListener("click",resetAssetForm);
 $("export").addEventListener("click",()=>{const report={mode:"simulado",baseline,samples,threshold,statistics:stats,anomalies:currentAnomalies(),events,assets};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));const a=el("a");a.href=url;a.download="cyberdefense-demo.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+// Aplica el tema visual seleccionado mediante el atributo de datos.
 function applyTheme(theme){document.documentElement.dataset.theme=theme;$("theme").textContent=theme==="dark"?"☀":"☾"}
 try{applyTheme(localStorage.getItem("ronal-theme")==="light"?"light":"dark")}catch{applyTheme("dark")}
 function toggleTheme(){const next=document.documentElement.dataset.theme==="dark"?"light":"dark";applyTheme(next);try{localStorage.setItem("ronal-theme",next)}catch{}}

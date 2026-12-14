@@ -1,5 +1,6 @@
 
 /* Local, accessible Compare Slider inspired theme control. No external dependencies. */
+/* Control accesible de selección de tema. */
 .theme-switch {
   position: fixed;
   left: max(14px, env(safe-area-inset-left, 0px));

@@ -6,6 +6,7 @@ const W="http://schemas.openxmlformats.org/wordprocessingml/2006/main", R="http:
 const tw=n=>Math.max(0,Math.round(n*20));
 const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
 const point=(m,x,y)=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]];
+// Obtiene la geometría del contenido textual a partir de las coordenadas PDF.
 export function textGeometry(content,viewport){
  const out=[];
  for(const it of content.items){
@@ -18,6 +19,7 @@ export function textGeometry(content,viewport){
  if(out.length>30000)throw Error("Página demasiado compleja para reconstrucción editable.");
  return out;
 }
+// Agrupa elementos de texto en líneas para reconstruir su disposición.
 export function groupLines(items){
  const rows=[];
  for(const item of [...items].sort((a,b)=>a.y-b.y||a.x-b.x)){
@@ -30,6 +32,7 @@ export function groupLines(items){
 }
 // Find rectangular ruled tables from repeated horizontal rules and matching vertical borders.
 // Only strong grid candidates are accepted, otherwise text stays in editable paragraphs.
+// Detecta posibles cuadrículas para reconstruir tablas; usa heurísticas.
 export function detectGrids(data,width,height,scale){
  // Include antialiased gray rules, but not very pale background shading.
  const dark=(x,y)=>{const i=(y*width+x)*4;return Math.max(data[i],data[i+1],data[i+2])<225&&data[i+3]>100};
@@ -76,6 +79,7 @@ export function detectGrids(data,width,height,scale){
  return grids.filter((g,i)=>!grids.slice(0,i).some(a=>g.xs[0]<a.xs.at(-1)&&g.xs.at(-1)>a.xs[0]&&g.ys[0]<a.ys.at(-1)&&g.ys.at(-1)>a.ys[0]));
 }
 // Detect colored table rows without vertical rules and preserve complex vector drawings.
+// Identifica regiones sombreadas como señales del diseño original.
 export function shadedRegions(data,width,height,scale,items){
  const pale=new Uint8Array(width*height),bands=[];
  for(let i=0;i<pale.length;i++){const r=data[4*i],g=data[4*i+1],b=data[4*i+2],lo=Math.min(r,g,b);pale[i]=lo>=150&&lo<248&&Math.max(r,g,b)-lo>=5?1:0;}
@@ -244,6 +248,7 @@ function imageBoxes(ops,OPS,viewport){
  }
  return boxes.filter((b,i)=>!boxes.slice(0,i).some(a=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.w-b.w)+Math.abs(a.h-b.h)<5)).slice(0,35);
 }
+// Reconstruye los bloques de una página a partir del contenido y las operaciones de dibujo.
 export async function reconstructPage(page,pdfjs,doc){
  const vp=page.getViewport({scale:1}),text=await page.getTextContent({includeMarkedContent:false});
  const items=textGeometry(text,vp);if(!items.length)throw Error("Una página no contiene texto seleccionable. Usa OCR o el modo visual; no se perderá silenciosamente.");
@@ -315,6 +320,7 @@ function bounds(blocks,width){
  const xs=rows.map(r=>r.x).sort((a,b)=>a-b),rs=rows.map(r=>r.right).sort((a,b)=>a-b);
  return {left:Math.max(18,xs[Math.floor(xs.length*.20)]),right:Math.min(width-18,rs[Math.floor((rs.length-1)*.88)])};
 }
+// Agrupa bloques de texto para formar párrafos editables.
 export function groupParagraphs(blocks,width,limits=bounds(blocks,width)){
  const out=[];let current=null;
  const flush=()=>{if(current){out.push(current);current=null;}};
@@ -347,6 +353,7 @@ function styledLine(row,compact=false){
  }return parts;
 }
 // Only change discretionary hyphens at original line boundaries, never internal terms.
+// Evalúa si un guion de final de línea corresponde a una palabra partida.
 export function shouldJoinHyphen(left,right,known){
  const a=left.match(/(?:^|[^\p{L}\p{N}_-])(\p{Ll}{2,})[-‐]$/u)?.[1];
  const b=right.match(/^(\p{Ll}{2,})(?=$|[^\p{L}\p{N}_-])/u)?.[1];
@@ -419,6 +426,7 @@ function definitionParagraphs(block,pageWidth,left,gap,known){
  }
  return xml.join("");
 }
+// Escribe el resultado en OOXML para crear un DOCX editable.
 export function editableLayoutDocx(pages,dictionary=new Set()){
  if(!pages.length||pages.length>50)throw Error("Páginas inválidas.");
  const vocabulary=documentWords(pages),known=w=>vocabulary.has(w)||dictionary.has(w);
