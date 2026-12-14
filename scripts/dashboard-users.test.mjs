@@ -27,7 +27,7 @@ test("registration sends only validated profile data, does not issue a user sess
  assert.equal((await r.json()).status,"check_email");assert.doesNotMatch(r.headers.get("set-cookie"),/__Host-cd-user=/);
 });
 test("login verifies identity and email; only admin UUID may query telemetry",async()=>{
- const mock=confirmed=>async(url)=>Response.json(url.endsWith("/user")?{id:member,email_confirmed_at:confirmed?"2026-01-01":null,role:"authenticated",user_metadata:{role:"admin"}}:{access_token:"mock"});
+ const mock=confirmed=>async(url)=>Response.json(url.includes("/rest/v1/consent_receipts")?[{policy_version:"1.0"}]:url.endsWith("/user")?{id:member,email_confirmed_at:confirmed?"2026-01-01":null,role:"authenticated",user_metadata:{role:"admin"}}:{access_token:"mock"});
  assert.equal((await users.gate(post("/api/auth/login",valid),{cfg,now,fetcher:mock(false)})).status,400);
  const r=await users.gate(post("/api/auth/login",valid),{cfg,now,fetcher:mock(true)});assert.equal((await r.json()).status,"signed_in");
  const h=r.headers.get("set-cookie").split(";")[0];
@@ -37,13 +37,16 @@ test("login verifies identity and email; only admin UUID may query telemetry",as
  assert.equal(users.session(h,cfg,now+600000),null);
 });
 test("Google PKCE redirects to configured provider; callback requires original cookie",async()=>{
- const r=await users.gate(req("/api/auth/google"),{cfg,now});
- const u=new URL(r.headers.get("location"));assert.equal(u.origin,cfg.url);assert.equal(u.searchParams.get("provider"),"google");assert.equal(u.searchParams.get("code_challenge_method"),"s256");
+ assert.equal((await users.gate(post("/api/auth/google",{consent:false,terms:true}),{cfg,now})).status,400);
+ const r=await users.gate(post("/api/auth/google",{consent:true,terms:true}),{cfg,now});
+ const u=new URL((await r.json()).url);assert.equal(u.origin,cfg.url);assert.equal(u.searchParams.get("provider"),"google");assert.equal(u.searchParams.get("code_challenge_method"),"s256");
  const flow=r.headers.get("set-cookie").split(";")[0];
  assert.equal((await users.gate(req("/api/auth/callback?code=test"),{cfg,now})).headers.get("location"),"/acceso/index.html?estado=sesion");
+ let stored=false;
  const cb=await users.gate(req("/api/auth/callback?code=test",{headers:{cookie:flow}}),{cfg,now,fetcher:async(url,opts)=>{
+  if(url.includes("/rest/v1/consent_receipts")){if(opts.method==="POST"){assert.deepEqual(JSON.parse(opts.body),{user_id:member});stored=true;return new Response(null,{status:201});}return Response.json(stored?[{policy_version:"1.0"}]:[]);}
   if(url.includes("grant_type=pkce")){assert.ok(JSON.parse(opts.body).code_verifier);return Response.json({access_token:"mock"});}
   return Response.json({id:member,role:"authenticated",email_confirmed_at:"2026-01-01"});
  }});
- assert.equal(cb.headers.get("location"),"/dashboard/index.html");assert.match(cb.headers.get("set-cookie"),/__Host-cd-user=/);
+ assert.equal(stored,true);assert.equal(cb.headers.get("location"),"/dashboard/index.html");assert.match(cb.headers.get("set-cookie"),/__Host-cd-user=/);
 });
