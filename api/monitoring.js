@@ -37,6 +37,9 @@ async function aggregate(token,fetcher=fetch,now=Date.now()){
 }
 async function handler(req,res){
  res.setHeader("X-Content-Type-Options","nosniff");
+ res.setHeader("Cache-Control","private, no-store");
+ const {config,sessionValid}=await import("../lib/dashboard-auth.mjs");
+ if(!sessionValid(req.headers.cookie||"",config()))return res.status(401).json({status:"access_denied"});
  res.setHeader("Cache-Control","no-store");
  if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).json({status:"method_not_allowed"});}
  // Intentional opt-in: no privileged upstream data is read unless explicitly configured.
@@ -44,7 +47,7 @@ async function handler(req,res){
  if(!token)return res.status(503).json({status:"not_configured"});
  const result=await aggregate(token);
  if(result.attackReports===null&&result.actions===null)return res.status(503).json({status:"source_unavailable"});
- res.setHeader("Cache-Control","public, max-age=0, s-maxage=60");
+ res.setHeader("Cache-Control","private, no-store");
  return res.status(200).json(result);
 }
 module.exports=handler;
