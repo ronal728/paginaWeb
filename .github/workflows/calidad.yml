@@ -63,9 +63,6 @@ jobs:
       # Comprueba el formato de todo el código propio cubierto por Prettier.
       - name: Validar código formateado
         run: |
-          # Diagnóstico temporal: formatear solo los cuatro archivos y mostrar el diff.
-          npx --no-install prettier --write public/acceso/index.html public/acceso/login.mjs scripts/dashboard-users.test.mjs lib/dashboard-users.cjs
-          git diff -- public/acceso/index.html public/acceso/login.mjs scripts/dashboard-users.test.mjs lib/dashboard-users.cjs
           npm run format:all:check
           npm run check
           node scripts/assemble-cybershield-report.cjs
