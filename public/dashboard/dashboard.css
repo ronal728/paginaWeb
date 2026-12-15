@@ -11,7 +11,7 @@
   --red: #ff656b;
   --shadow: rgba(34, 221, 133, 0.09);
 }
-/* Valores alternativos para el tema claro. */
+/* Paleta alternativa del tema claro. */
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #edf5f0;
@@ -633,7 +633,7 @@ footer {
   padding: 9px 0;
   text-align: center;
 }
-/* Ajustes adaptables para pantallas medianas y pequeñas. */
+/* Adaptación del panel a pantallas de menor tamaño. */
 @media (max-width: 1250px) {
   .lower-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -812,4 +812,20 @@ footer {
   font: 10px/1.5 monospace;
   user-select: all;
   color: var(--green);
+}
+
+#live-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 260px;
+}
+#live-monitor .notice {
+  flex-wrap: wrap;
+}
+#live-monitor .metric strong {
+  overflow-wrap: anywhere;
+}
+#live-actions p {
+  margin: 0.5rem 0;
 }

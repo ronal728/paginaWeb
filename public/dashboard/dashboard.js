@@ -1,9 +1,10 @@
-// Controlador de CyberDefense Center: navegación, visualización del laboratorio y utilidades.
+// Controlador del dashboard: navegación, laboratorio y utilidades.
 import { baseline, traffic, statistics, anomalies, events, findings } from "./model.mjs";
 import { createAnimatedContent } from "./animated-content.mjs";
 import { installClickSpark } from "./click-spark.mjs";
 import { installIntegrityVerifier } from "./integrity.mjs";
 import { installConverter } from "./converter.mjs";
+import { installLiveMonitoring } from "./live-monitor.mjs";
 const reveal = createAnimatedContent(window);
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => {
@@ -19,11 +20,11 @@ const svgEl = (tag, attrs = {}) => {
 };
 let samples = [...traffic],
   threshold = 3,
-  view = "overview",
+  view = "live-monitor",
   risk = 12;
 const stats = statistics(baseline);
 const currentAnomalies = () => anomalies(samples, baseline, threshold);
-// Cambia el módulo visible del dashboard.
+// Cambia el módulo visible y actualiza el estado de navegación.
 function navigate(next) {
   if (!document.querySelector('section[data-panel][id="' + next + '"]')) return;
   view = next;
@@ -39,14 +40,13 @@ for (const b of document.querySelectorAll("[data-view]"))
   b.addEventListener("click", () => navigate(b.dataset.view));
 for (const b of document.querySelectorAll("[data-go]"))
   b.addEventListener("click", () => navigate(b.dataset.go));
-// Presenta métricas del modelo de demostración, no telemetría de producción.
+// Representa las métricas de demostración, no los datos reales del firewall.
 function renderMetrics() {
   $("m-critical").textContent = events.filter((e) => e.severity === "Crítica").length;
   $("m-blocked").textContent = events.filter((e) => e.action === "Bloqueada").length;
   $("m-risk").textContent = risk + "/25";
   $("m-availability").textContent = "99.9%";
 }
-// Dibuja los eventos de ejemplo del firewall.
 function renderEvents() {
   const query = $("search").value.trim().toLocaleLowerCase("es");
   const severity = $("severity").value;
@@ -90,11 +90,12 @@ function renderEvents() {
   }
 }
 $("search").addEventListener("input", () => {
-  if (view !== "overview" && view !== "firewall") navigate("firewall");
+  if (view !== "overview" && view !== "firewall" && view !== "live-monitor") navigate("firewall");
+  if (view === "live-monitor") return;
   renderEvents();
 });
 $("severity").addEventListener("change", renderEvents);
-// Representa las muestras y las anomalías del modelo estadístico.
+// Dibuja muestras y anomalías del modelo estadístico.
 function renderChart() {
   const hits = currentAnomalies(),
     set = new Map(hits.map((a) => [a.i, a]));
@@ -347,7 +348,7 @@ function resetAssetForm() {
   $("asset-save").textContent = "Agregar";
   $("asset-cancel").hidden = true;
 }
-// Actualiza la vista del inventario del laboratorio.
+// Actualiza la vista del inventario de laboratorio.
 function renderAssets() {
   const list = $("asset-list");
   list.replaceChildren();
@@ -409,7 +410,6 @@ $("export").addEventListener("click", () => {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
-// Aplica el tema visual seleccionado mediante el atributo de datos.
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   $("theme").textContent = theme === "dark" ? "☀" : "☾";
@@ -433,8 +433,31 @@ renderEvents();
 renderChart();
 renderVulnerabilities();
 renderAssets();
-reveal.show(document.querySelectorAll(".top, .notice, #overview .panel"));
+reveal.show(document.querySelectorAll(".top, .notice, #live-monitor .panel"));
 
 installClickSpark(window);
 
 installConverter(window);
+
+installLiveMonitoring(window);
+
+$("logout")?.addEventListener("click", async () => {
+  const button = $("logout");
+  button.disabled = true;
+  try {
+    const r = await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+      redirect: "manual",
+      cache: "no-store",
+    });
+    if (r.type === "opaqueredirect" || r.status === 303) {
+      location.replace("/acceso/index.html");
+      return;
+    }
+    throw Error("logout");
+  } catch {
+    $("logout-status").textContent = "No se pudo cerrar la sesión. Intenta nuevamente.";
+    button.disabled = false;
+  }
+});
