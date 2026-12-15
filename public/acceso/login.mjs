@@ -1,15 +1,20 @@
 // Controlador del formulario de acceso y registro.
 const $ = (id) => document.getElementById(id);
 const messages = {
-  recovery_email: "Si la cuenta admite recuperación y la solicitud es válida, recibirás un correo. Abre el enlace en este mismo navegador.",
+  recovery_email:
+    "Si la cuenta admite recuperación y la solicitud es válida, recibirás un correo. Abre el enlace en este mismo navegador.",
   recovery_expired: "El enlace no es válido o ha caducado. Solicita uno nuevo.",
   password_updated: "Contraseña actualizada. Inicia sesión con tu nueva contraseña.",
   password_mismatch: "Las contraseñas no coinciden.",
   weak_password: "La contraseña debe cumplir todos los requisitos indicados.",
-  recovery_weak_password: "Supabase rechazó la contraseña por su política de seguridad. Solicita un enlace nuevo.",
-  recovery_same_password: "La nueva contraseña debe ser diferente a la anterior. Solicita un enlace nuevo.",
-  recovery_identity: "Esta cuenta no admite recuperación por contraseña. Usa su método de acceso habitual.",
-  recovery_failed: "No se pudo completar el cambio. Solicita un enlace nuevo e inténtalo nuevamente.",
+  recovery_weak_password:
+    "Supabase rechazó la contraseña por su política de seguridad. Solicita un enlace nuevo.",
+  recovery_same_password:
+    "La nueva contraseña debe ser diferente a la anterior. Solicita un enlace nuevo.",
+  recovery_identity:
+    "Esta cuenta no admite recuperación por contraseña. Usa su método de acceso habitual.",
+  recovery_failed:
+    "No se pudo completar el cambio. Solicita un enlace nuevo e inténtalo nuevamente.",
   compromised_password:
     "Esta contraseña aparece en registros de filtraciones. Elige una contraseña nueva y única.",
   password_check_unavailable:
@@ -55,12 +60,20 @@ function syncSubmit() {
   const matching = $("password").value !== "" && $("password").value === $("confirmation").value;
   $("password-rules").hidden = !reset;
   if (reset) {
-    const labels = ["12 caracteres como mínimo (máximo 72 bytes)", "Mayúscula", "Minúscula", "Número", "Carácter especial"];
-    $("password-rules").textContent = rules.map((ok, i) => (ok ? "✓ " : "○ ") + labels[i]).join(" · ") +
-      " · " + (matching ? "✓ " : "○ ") + "Las contraseñas coinciden";
+    const labels = [
+      "12 caracteres como mínimo (máximo 72 bytes)",
+      "Mayúscula",
+      "Minúscula",
+      "Número",
+      "Carácter especial",
+    ];
+    $("password-rules").textContent =
+      rules.map((ok, i) => (ok ? "✓ " : "○ ") + labels[i]).join(" · ") +
+      " · " +
+      (matching ? "✓ " : "○ ") +
+      "Las contraseñas coinciden";
   }
-  $("auth-submit").disabled =
-    busy || (reset ? !rules.every(Boolean) || !matching : !captchaToken);
+  $("auth-submit").disabled = busy || (reset ? !rules.every(Boolean) || !matching : !captchaToken);
 }
 $("password").addEventListener("input", syncSubmit);
 $("confirmation").addEventListener("input", syncSubmit);
@@ -267,10 +280,16 @@ $("forgot-password").addEventListener("click", () => {
   if (!busy) recoverMode();
 });
 $("register-tab").addEventListener("click", () => {
-  if (!busy) { mode(true); if (!captchaToken) loadCaptcha(); }
+  if (!busy) {
+    mode(true);
+    if (!captchaToken) loadCaptcha();
+  }
 });
 $("login-tab").addEventListener("click", () => {
-  if (!busy) { mode(false); if (!captchaToken) loadCaptcha(); }
+  if (!busy) {
+    mode(false);
+    if (!captchaToken) loadCaptcha();
+  }
 });
 $("show-password").addEventListener("click", () => {
   const visible = $("password").type === "password";
@@ -297,27 +316,41 @@ $("account-form").addEventListener("submit", async (e) => {
   busy = true;
   $("auth-submit").disabled = true;
   $("auth-message").hidden = true;
-  const payload = recoveryMode === "reset" ? {
-    password: $("password").value, confirmation: $("confirmation").value,
-  } : recoveryMode === "recover" ? {
-    email: $("email").value, captcha_token: captchaToken,
-  } : {
-    captcha_token: captchaToken,
-    email: $("email").value,
-    password: $("password").value,
-    consent: $("consent").checked,
-    terms: $("terms").checked,
-    ...(register
+  const payload =
+    recoveryMode === "reset"
       ? {
-          first_name: $("first-name").value,
-          last_name: $("last-name").value,
-          consent: $("consent").checked,
-          terms: $("terms").checked,
+          password: $("password").value,
+          confirmation: $("confirmation").value,
         }
-      : {}),
-  };
+      : recoveryMode === "recover"
+        ? {
+            email: $("email").value,
+            captcha_token: captchaToken,
+          }
+        : {
+            captcha_token: captchaToken,
+            email: $("email").value,
+            password: $("password").value,
+            consent: $("consent").checked,
+            terms: $("terms").checked,
+            ...(register
+              ? {
+                  first_name: $("first-name").value,
+                  last_name: $("last-name").value,
+                  consent: $("consent").checked,
+                  terms: $("terms").checked,
+                }
+              : {}),
+          };
   try {
-    const endpoint = recoveryMode === "reset" ? "/api/auth/reset" : recoveryMode === "recover" ? "/api/auth/recover" : register ? "/api/auth/register" : "/api/auth/login";
+    const endpoint =
+      recoveryMode === "reset"
+        ? "/api/auth/reset"
+        : recoveryMode === "recover"
+          ? "/api/auth/recover"
+          : register
+            ? "/api/auth/register"
+            : "/api/auth/login";
     const response = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -334,7 +367,15 @@ $("account-form").addEventListener("submit", async (e) => {
     if (result.status === "password_updated") {
       $("password").value = "";
       mode(false);
-    } else if (["recovery_expired", "recovery_weak_password", "recovery_same_password", "recovery_identity", "recovery_failed"].includes(result.status)) {
+    } else if (
+      [
+        "recovery_expired",
+        "recovery_weak_password",
+        "recovery_same_password",
+        "recovery_identity",
+        "recovery_failed",
+      ].includes(result.status)
+    ) {
       recoverMode();
     }
     message(result.status);
