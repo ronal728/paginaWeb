@@ -1724,103 +1724,24 @@ function initHeroTextHover() {
 }
 initHeroTextHover();
 
-// Compare Slider: local theme selector, native range for touch and keyboard.
-function initThemeCompare() {
+// BB-8: selector accesible, conserva el tema guardado y las notificaciones existentes.
+function initThemeSwitch() {
   const root = document.documentElement;
-  const control = document.querySelector(".theme-switch");
-  const range = document.querySelector("#theme-compare-range");
-  if (!control || !range) return;
-  const moon = control.querySelector(".theme-moon");
-  const sun = control.querySelector(".theme-sun");
+  const control = document.querySelector("#theme-bb8");
   const meta = document.querySelector('meta[name="theme-color"]');
-  const track = control.querySelector(".theme-compare");
-  let transition = null;
-  let dragging = false;
-  function position(value) {
-    range.value = String(value);
-    track.style.setProperty("--theme-split", value + "%");
-    range.setAttribute("aria-valuetext", value >= 50 ? "Claro" : "Oscuro");
-  }
+  if (!control) return;
   function apply(theme) {
     root.dataset.theme = theme;
-    position(theme === "light" ? 78 : 22);
-    moon.setAttribute("aria-pressed", String(theme === "dark"));
-    sun.setAttribute("aria-pressed", String(theme === "light"));
+    control.checked = theme === "dark";
     if (meta) meta.content = theme === "light" ? "#eff7f2" : "#102621";
     try {
       localStorage.setItem("ronal-theme", theme);
     } catch {}
     document.dispatchEvent(new Event("portfolio-theme-change"));
   }
-  function choose(theme) {
-    if (root.dataset.theme === theme) {
-      apply(theme);
-      return;
-    }
-    if (transition) {
-      transition.skipTransition();
-      transition = null;
-    }
-    if (!reducedMotion.matches && typeof document.startViewTransition === "function") {
-      root.classList.toggle("theme-wipe-light", theme === "light");
-      root.classList.toggle("theme-wipe-dark", theme === "dark");
-      const current = document.startViewTransition(() => apply(theme));
-      transition = current;
-      current.finished
-        .catch(() => {})
-        .finally(() => {
-          if (transition === current) {
-            transition = null;
-            root.classList.remove("theme-wipe-light", "theme-wipe-dark");
-          }
-        });
-    } else {
-      apply(theme);
-    }
-  }
-  range.addEventListener("pointerdown", () => {
-    dragging = true;
-    track.classList.add("is-dragging");
+  control.addEventListener("change", () => {
+    apply(control.checked ? "dark" : "light");
   });
-  range.addEventListener("input", () => {
-    position(Number(range.value));
-  });
-  function finish() {
-    if (!dragging) return;
-    dragging = false;
-    track.classList.remove("is-dragging");
-    choose(Number(range.value) >= 50 ? "light" : "dark");
-  }
-  range.addEventListener("change", () => {
-    if (dragging) finish();
-    else choose(Number(range.value) >= 50 ? "light" : "dark");
-  });
-  window.addEventListener("pointerup", finish);
-  window.addEventListener("pointercancel", () => {
-    dragging = false;
-    track.classList.remove("is-dragging");
-    position(root.dataset.theme === "light" ? 78 : 22);
-  });
-  range.addEventListener("keydown", (event) => {
-    if (
-      !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", " ", "Enter"].includes(
-        event.key
-      )
-    )
-      return;
-    event.preventDefault();
-    choose(
-      ["ArrowLeft", "ArrowDown", "Home"].includes(event.key)
-        ? "dark"
-        : ["ArrowRight", "ArrowUp", "End"].includes(event.key)
-          ? "light"
-          : root.dataset.theme === "light"
-            ? "dark"
-            : "light"
-    );
-  });
-  moon.addEventListener("click", () => choose("dark"));
-  sun.addEventListener("click", () => choose("light"));
   apply(root.dataset.theme === "light" ? "light" : "dark");
 }
-initThemeCompare();
+initThemeSwitch();
