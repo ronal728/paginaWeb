@@ -40,7 +40,9 @@
   background-size: 100% 11.25em;
   background-position-y: -5.625em;
   border-radius: 99em;
-  box-shadow: 0 0 0 1px #9bd5c4, 0 0 10px #75d5b43d;
+  box-shadow:
+    0 0 0 1px #9bd5c4,
+    0 0 10px #75d5b43d;
   transition: background-position var(--transition);
 }
 .bb8-toggle__checkbox:focus-visible + .bb8-toggle__container {
@@ -88,7 +90,15 @@
   height: 1.688em;
   margin-bottom: -0.188em;
   border-radius: 99em 99em 0 0;
-  background: linear-gradient(transparent 0.063em, dimgray 0.063em 0.313em, #fff 0.313em 0.375em, var(--bb8-accent) 0.375em 0.5em, #fff 0.5em 1.313em, silver 1.313em 1.438em, #fff 1.438em);
+  background: linear-gradient(
+    transparent 0.063em,
+    dimgray 0.063em 0.313em,
+    #fff 0.313em 0.375em,
+    var(--bb8-accent) 0.375em 0.5em,
+    #fff 0.5em 1.313em,
+    silver 1.313em 1.438em,
+    #fff 1.438em
+  );
   filter: drop-shadow(0 0.063em 0.125em gray);
 }
 .bb8-toggle .bb8__head::before {
@@ -100,8 +110,12 @@
   left: 50%;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(circle at 65% 32%, #fff 5%, transparent 20%), radial-gradient(circle at 35% 65%, red 5%, #111 30%);
-  box-shadow: 0 0 0 0.089em lightgray, 0.563em 0.281em 0 -0.148em #333;
+  background:
+    radial-gradient(circle at 65% 32%, #fff 5%, transparent 20%),
+    radial-gradient(circle at 35% 65%, red 5%, #111 30%);
+  box-shadow:
+    0 0 0 0.089em lightgray,
+    0.563em 0.281em 0 -0.148em #333;
   transition: left var(--transition);
 }
 .bb8-toggle .bb8__head::after {
@@ -136,8 +150,21 @@
   border-radius: 50%;
   overflow: hidden;
   background:
-    linear-gradient(90deg, #fff 4%, var(--bb8-accent) 4% 10%, transparent 10% 90%, var(--bb8-accent) 90% 96%, #fff 96%),
-    linear-gradient(#fff 4%, var(--bb8-accent) 4% 10%, transparent 10% 90%, var(--bb8-accent) 90% 96%, #fff 96%),
+    linear-gradient(
+      90deg,
+      #fff 4%,
+      var(--bb8-accent) 4% 10%,
+      transparent 10% 90%,
+      var(--bb8-accent) 90% 96%,
+      #fff 96%
+    ),
+    linear-gradient(
+      #fff 4%,
+      var(--bb8-accent) 4% 10%,
+      transparent 10% 90%,
+      var(--bb8-accent) 90% 96%,
+      #fff 96%
+    ),
     linear-gradient(90deg, transparent 49%, silver 49% 51%, transparent 51%),
     linear-gradient(transparent 49%, silver 49% 51%, transparent 51%), #fff;
   box-shadow: inset -0.18em -0.18em 0.5em #9998;
@@ -150,7 +177,9 @@
   inset: 20%;
   border: 0.313em solid var(--bb8-accent);
   border-radius: 50%;
-  background: radial-gradient(circle, #ddd 38%, #fff 39% 48%, transparent 49%), linear-gradient(90deg, #fff 42%, var(--bb8-accent) 42% 58%, #fff 58%);
+  background:
+    radial-gradient(circle, #ddd 38%, #fff 39% 48%, transparent 49%),
+    linear-gradient(90deg, #fff 42%, var(--bb8-accent) 42% 58%, #fff 58%);
 }
 .bb8-toggle .bb8__body::after {
   content: "";
@@ -162,7 +191,14 @@
   border-radius: 50%;
   background: #ccc;
   color: #ccc;
-  box-shadow: 0.875em 0.938em, 0 -1.25em, 0.875em -2.125em, 2.125em -2.125em, 3.063em -1.25em, 3.063em 0, 2.125em 0.938em;
+  box-shadow:
+    0.875em 0.938em,
+    0 -1.25em,
+    0.875em -2.125em,
+    2.125em -2.125em,
+    3.063em -1.25em,
+    3.063em 0,
+    2.125em 0.938em;
 }
 .bb8-toggle .bb8__shadow {
   position: absolute;
@@ -174,7 +210,9 @@
   background: #3a271c;
   opacity: 0.25;
   transform: skew(-70deg);
-  transition: left var(--transition), transform var(--transition);
+  transition:
+    left var(--transition),
+    transform var(--transition);
 }
 .bb8-toggle .tatto-1,
 .bb8-toggle .tatto-2,
@@ -185,7 +223,9 @@
 .bb8-toggle__cloud {
   position: absolute;
   border-radius: 99em;
-  transition: top var(--transition), right var(--transition);
+  transition:
+    top var(--transition),
+    right var(--transition);
 }
 .bb8-toggle .tatto-1,
 .bb8-toggle .tatto-2 {
@@ -231,7 +271,10 @@
   height: 0.1em;
   color: #fff;
   background: #fff;
-  box-shadow: 0.8em 0.9em, -0.6em 1.2em, 1.1em 1.7em;
+  box-shadow:
+    0.8em 0.9em,
+    -0.6em 1.2em,
+    1.1em 1.7em;
 }
 .bb8-toggle__star:nth-child(1) {
   left: 3.75em;

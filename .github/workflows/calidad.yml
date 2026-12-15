@@ -63,8 +63,6 @@ jobs:
       # Comprueba el formato de todo el código propio cubierto por Prettier.
       - name: Validar código formateado
         run: |
-          npx --no-install prettier --write public/index.html public/main.js public/theme.css
-          git diff -- public/index.html public/main.js public/theme.css
           npm run format:all:check
           npm run check
           node scripts/assemble-cybershield-report.cjs

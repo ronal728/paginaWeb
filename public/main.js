@@ -752,8 +752,7 @@ function initFeaturedCertificates() {
   }
   function move(direction) {
     const index = Math.max(0, Math.min(cards.length - 1, active + direction));
-    const distance =
-      cards[index].getBoundingClientRect().left - track.getBoundingClientRect().left;
+    const distance = cards[index].getBoundingClientRect().left - track.getBoundingClientRect().left;
     track.scrollBy({ left: distance, behavior: reducedMotion.matches ? "instant" : "smooth" });
   }
   prev.addEventListener("click", () => move(-1));
