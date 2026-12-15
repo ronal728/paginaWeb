@@ -13,6 +13,8 @@ const cfg = users.config({
   CYBERDEFENSE_SESSION_KEY: "ab".repeat(32),
   CYBERDEFENSE_ADMIN_USER_ID: admin,
   CYBERDEFENSE_REGISTRATION_ENABLED: "true",
+  CYBERDEFENSE_GOOGLE_ENABLED: "true",
+  CYBERDEFENSE_GOOGLE_TEST_USER_ID: member,
 });
 const now = 1700000000000,
   req = (p, options = {}) => new Request(cfg.origin + p, options),
@@ -127,6 +129,27 @@ test("login verifies identity and email; only admin UUID may query telemetry", a
   );
   assert.equal(users.session(h, cfg, now + 600000), null);
 });
+// Verifica que los dos mecanismos se habiliten por separado y sin llamadas externas.
+test("Google pilot is independent of email registration and fails closed", async () => {
+  const input = { consent: true, terms: true };
+  const closed = { ...cfg, registration: false };
+  for (const config of [
+    { ...closed, google: false },
+    { ...closed, googleTestUser: null },
+  ]) {
+    const r = await users.gate(post("/api/auth/google", input), { cfg: config, now });
+    assert.equal(r.status, 503);
+    assert.equal((await r.json()).status, "google_disabled");
+  }
+  assert.equal(
+    (await users.gate(post("/api/auth/google", input), { cfg: closed, now })).status,
+    200
+  );
+  assert.equal(
+    (await users.gate(post("/api/auth/register", valid), { cfg: closed, now })).status,
+    503
+  );
+});
 test("Google PKCE redirects to configured provider; callback requires original cookie", async () => {
   assert.equal(
     (await users.gate(post("/api/auth/google", { consent: false, terms: true }), { cfg, now }))
@@ -146,6 +169,27 @@ test("Google PKCE redirects to configured provider; callback requires original c
     (await users.gate(req("/api/auth/callback?code=test"), { cfg, now })).headers.get("location"),
     "/acceso/index.html?estado=sesion"
   );
+  // Un permiso revocado o una identidad distinta nunca deben emitir sesión.
+  const blocked = await users.gate(
+    req("/api/auth/callback?code=test", { headers: { cookie: flow } }),
+    { cfg: { ...cfg, google: false }, now }
+  );
+  assert.equal(blocked.headers.get("location"), "/acceso/index.html?estado=google_disabled");
+  const wrong = await users.gate(
+    req("/api/auth/callback?code=test", { headers: { cookie: flow } }),
+    {
+      cfg,
+      now,
+      fetcher: async (url) =>
+        Response.json(
+          url.endsWith("/user")
+            ? { id: admin, role: "authenticated", email_confirmed_at: "2026-01-01" }
+            : { access_token: "mock" }
+        ),
+    }
+  );
+  assert.equal(wrong.headers.get("location"), "/acceso/index.html?estado=error");
+  assert.doesNotMatch(wrong.headers.get("set-cookie"), /__Host-cd-user=/);
   let stored = false;
   const cb = await users.gate(req("/api/auth/callback?code=test", { headers: { cookie: flow } }), {
     cfg,

@@ -11,6 +11,7 @@ const messages = {
   error: "No se pudo verificar tu identidad.",
   not_configured: "El registro todavía no está conectado al proveedor de autenticación.",
   registration_disabled: "El registro público aún no está habilitado.",
+  google_disabled: "El acceso con Google aún no está habilitado para pruebas.",
   invalid_input: "Revisa los campos y acepta la información de privacidad.",
   invalid_credentials: "No se pudo iniciar sesión. Revisa tus datos y confirma tu correo.",
   registration_error: "No se pudo completar el registro. Intenta nuevamente más tarde.",
