@@ -567,10 +567,12 @@ footer {
   position: absolute;
   inset: 0;
   z-index: -2;
+  display: block;
   width: 100%;
   height: 100%;
+  max-width: none;
   pointer-events: none;
-  opacity: 0.8;
+  opacity: 0.95;
 }
 .showcase::before {
   content: "";
@@ -578,7 +580,7 @@ footer {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(180deg, #08191344, #08191398 43%, #08191344);
+  background: linear-gradient(180deg, #08191320, #08191388 43%, #08191328);
 }
 .showcase .signal-routes path {
   stroke: #73ffc0;
@@ -616,6 +618,6 @@ footer {
 }
 @media (max-width: 800px) {
   .showcase .login-signal-map {
-    opacity: 0.7;
+    opacity: 0.88;
   }
 }
