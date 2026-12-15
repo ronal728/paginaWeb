@@ -840,3 +840,42 @@ footer {
     transition: none;
   }
 }
+
+/* Enlace de regreso al portafolio: mismo cristal, sin alterar el destino. */
+.form a.return {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 10px 22px;
+  border: 1px solid #a1c6b34d;
+  border-radius: 9px;
+  background: linear-gradient(45deg, transparent, #79797929, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #c0d6c9;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 3px 8px #00000025;
+  transition:
+    color 0.7s ease,
+    border-color 0.7s ease,
+    box-shadow 0.7s ease;
+}
+.form a.return:hover,
+.form a.return:focus-visible {
+  color: #86ffba;
+  border-color: #61ce94;
+  box-shadow: 0 3px 14px #22c55e55;
+}
+.form a.return:focus-visible {
+  outline: 2px solid #86ffba;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .form a.return {
+    transition: none;
+  }
+}
