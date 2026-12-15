@@ -356,30 +356,57 @@ footer {
     transition: none !important;
   }
 }
+/* Selector de acceso con cristal; aria-pressed conserva el estado real. */
 .auth-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 5px;
+  gap: 6px;
   padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border: 1px solid #a1c6b32e;
+  border-radius: 12px;
   margin: 0 0 19px;
   background: #0c2019;
 }
 .auth-tabs button {
-  border: 0;
-  border-radius: 7px;
-  padding: 9px;
-  color: var(--muted);
-  background: transparent;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #a1c6b34d;
+  border-radius: 9px;
+  padding: 8px;
+  color: #c0d6c9;
+  background: linear-gradient(45deg, transparent, #79797929, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   font: inherit;
   font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 3px 8px #00000025;
   cursor: pointer;
+  transition:
+    color 0.7s ease,
+    border-color 0.7s ease,
+    box-shadow 0.7s ease,
+    background 0.7s ease;
+}
+.auth-tabs button:hover,
+.auth-tabs button:focus-visible {
+  color: #86ffba;
+  border-color: #61ce94;
+  box-shadow: 0 3px 14px #22c55e55;
 }
 .auth-tabs button[aria-pressed="true"] {
-  background: #204c38;
-  color: var(--text);
+  background: linear-gradient(45deg, #153b2a, #86ffba22, #153b2a);
+  border-color: #86ffba;
+  color: #effff5;
   font-weight: 700;
+  box-shadow:
+    0 3px 14px #22c55e40,
+    inset 0 1px 6px #ffffff10;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-tabs button {
+    transition: none;
+  }
 }
 .account-form {
   display: grid;
