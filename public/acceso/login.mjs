@@ -43,6 +43,35 @@ let register = true,
   challengeTimer = null,
   scriptNode = null;
 const captchaSiteKey = "0x4AAAAAAGvsQFqgDs5NyIKE";
+// El efecto visual no realiza solicitudes ni determina si un correo existe.
+let foldTimer = null;
+function submitLabel() {
+  return recoveryMode === "reset"
+    ? "Restablecer contraseña"
+    : recoveryMode === "recover"
+      ? "Enviar enlace de recuperación"
+      : register
+        ? "Crear cuenta"
+        : "Iniciar sesión";
+}
+function foldState(state = "idle") {
+  clearTimeout(foldTimer);
+  const button = $("auth-submit");
+  button.dataset.foldMode = register || recoveryMode === "recover" ? "send" : "normal";
+  button.dataset.foldState = state;
+  button.setAttribute("aria-busy", String(state === "pending"));
+  $("auth-submit-label").textContent =
+    state === "pending"
+      ? "Enviando solicitud…"
+      : state === "success"
+        ? "Solicitud procesada"
+        : state === "error"
+          ? "Reintentar"
+          : submitLabel();
+  if (state === "success" || state === "error") {
+    foldTimer = setTimeout(() => foldState(), 2400);
+  }
+}
 // Impide enviar el formulario mientras no exista un token CAPTCHA.
 // Comprueba los requisitos sin transmitir ni guardar la contraseña.
 function passwordRules(value) {
@@ -220,7 +249,7 @@ function mode(value) {
   $("password").minLength = value ? 12 : 1;
   $("password").autocomplete = value ? "new-password" : "current-password";
   $("password").placeholder = value ? "Mínimo 12 caracteres" : "Tu contraseña";
-  $("auth-submit").textContent = value ? "Crear cuenta →" : "Iniciar sesión →";
+  foldState();
   $("auth-message").hidden = true;
   $("forgot-password").hidden = value;
   $("email-label").hidden = false;
@@ -273,7 +302,7 @@ function recoverMode(reset = false) {
   $("captcha-area").hidden = reset;
   $("auth-or").hidden = true;
   $("google-button").hidden = true;
-  $("auth-submit").textContent = reset ? "Restablecer contraseña →" : "Enviar enlace →";
+  foldState();
   syncSubmit();
 }
 $("forgot-password").addEventListener("click", () => {
@@ -314,6 +343,8 @@ $("account-form").addEventListener("submit", async (e) => {
     return;
   }
   busy = true;
+  const animateSend = register || recoveryMode === "recover";
+  if (animateSend) foldState("pending");
   $("auth-submit").disabled = true;
   $("auth-message").hidden = true;
   const payload =
@@ -379,8 +410,13 @@ $("account-form").addEventListener("submit", async (e) => {
       recoverMode();
     }
     message(result.status);
+    if (animateSend) {
+      const accepted = response.ok && ["check_email", "recovery_email"].includes(result.status);
+      foldState(accepted ? "success" : "error");
+    }
     if (result.status === "check_email") $("password").value = "";
   } catch {
+    if (animateSend) foldState("error");
     message("network");
   } finally {
     busy = false;
@@ -397,6 +433,7 @@ if (state === "reset") {
   history.replaceState(null, "", location.pathname);
 }
 if (recoveryMode !== "reset") loadCaptcha();
+foldState();
 syncSubmit();
 
 // Solicita el flujo OAuth al servidor y valida el destino de la redirección.
