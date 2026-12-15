@@ -621,3 +621,83 @@ footer {
     opacity: 0.88;
   }
 }
+
+/* FoldSend: presentación local del estado de las solicitudes existentes. */
+.account-form .fold-send {
+  position: relative;
+  overflow: hidden;
+  min-height: 52px;
+  border-radius: 15px;
+}
+.fold-send #auth-submit-label {
+  margin: 0;
+  flex: 1;
+  text-align: center;
+}
+.fold-send .fold-icon {
+  display: grid;
+  flex: 0 0 24px;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+.fold-icon svg {
+  display: none;
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fold-send[data-fold-mode="send"][data-fold-state="idle"] .fold-plane,
+.fold-send[data-fold-state="pending"] .fold-plane,
+.fold-send[data-fold-state="success"] .fold-check,
+.fold-send[data-fold-state="error"] .fold-error,
+.fold-send[data-fold-mode="normal"] .fold-arrow {
+  display: block;
+}
+.account-form .fold-send[data-fold-mode="send"] {
+  color: #e4fff0;
+  background: linear-gradient(145deg, #295e44, #153a29);
+  border-color: #80d7a6;
+  box-shadow: inset 0 1px 5px #ffffff20;
+}
+.account-form .fold-send[data-fold-state="pending"] {
+  opacity: 1;
+  cursor: progress;
+}
+.fold-send[data-fold-state="pending"] .fold-plane {
+  animation: fold-send-flight 1.05s ease-in-out both;
+}
+.account-form .fold-send[data-fold-state="success"] {
+  opacity: 1;
+  background: #225c40;
+  color: #c5ffe0;
+  border-color: #8cd8b6;
+}
+.account-form .fold-send[data-fold-state="error"] {
+  opacity: 1;
+  color: #ffdad4;
+  background: #4b2929;
+  border-color: #f29b91;
+}
+@keyframes fold-send-flight {
+  0% {
+    transform: translate(0, 0) rotate(0);
+  }
+  40% {
+    transform: translate(-20px, 7px) rotate(-22deg) scale(0.85);
+  }
+  100% {
+    transform: translate(75px, -60px) rotate(-24deg) scale(0.4);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold-send[data-fold-state="pending"] .fold-plane {
+    animation: none;
+  }
+}
