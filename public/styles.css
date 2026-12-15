@@ -3689,6 +3689,7 @@ video {
   border: 1px solid #d8b96b80;
   border-radius: 22px;
   background: linear-gradient(145deg, #081a14, #183c30);
+  color: #f0f8f5;
   box-shadow: inset 2px 1px 10px #ffffff12;
 }
 .featured-certificates::before,
