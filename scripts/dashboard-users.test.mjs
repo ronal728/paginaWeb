@@ -290,3 +290,123 @@ test("Turnstile token is forwarded to Supabase Auth and invalid input is rejecte
   );
   assert.equal(bad.status, 400);
 });
+
+// La recuperación exige CAPTCHA y PKCE y no otorga sesión local.
+test("password recovery is generic and requires original browser", async () => {
+  const payload = { email: valid.email, captcha_token: "mock-captcha" };
+  const start = await users.gate(post("/api/auth/recover", payload), {
+    cfg,
+    now,
+    fetcher: async (url, opts) => {
+      assert.equal(new URL(url).pathname, "/auth/v1/recover");
+      assert.equal(new URL(url).searchParams.get("redirect_to"), cfg.origin + "/api/auth/callback");
+      const data = JSON.parse(opts.body);
+      assert.equal(data.code_challenge_method, "s256");
+      assert.ok(data.code_challenge);
+      assert.equal(data.gotrue_meta_security.captcha_token, payload.captcha_token);
+      return Response.json({});
+    },
+  });
+  assert.equal((await start.json()).status, "recovery_email");
+  const flow = start.headers.get("set-cookie").split(";")[0];
+  const callback = await users.gate(
+    req("/api/auth/callback?code=recovery-code", { headers: { cookie: flow } }),
+    { cfg, now }
+  );
+  assert.equal(callback.headers.get("location"), "/acceso/index.html?estado=reset");
+  const cookies = callback.headers.get("set-cookie");
+  assert.doesNotMatch(cookies, /__Host-cd-user=/);
+  assert.match(cookies, /__Host-cd-recovery=/);
+  const recovery = cookies.match(/__Host-cd-recovery=[^;]+/)[0];
+  assert.equal(users.session(recovery, cfg, now), null);
+  const newPassword = "Example-Reset!42";
+  const resetRequest = (cookie, password = newPassword) =>
+    req("/api/auth/reset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: cfg.origin, Cookie: cookie },
+      body: JSON.stringify({ password, confirmation: password }),
+    });
+  const noCalls = () => {
+    throw Error("unexpected request");
+  };
+  assert.equal((await users.gate(resetRequest(""), { cfg, now, fetcher: noCalls })).status, 401);
+  assert.equal(
+    (await users.gate(resetRequest(recovery), { cfg, now: now + 241000, fetcher: noCalls })).status,
+    401
+  );
+  // Un rechazo local no consume el código ni consulta al proveedor.
+  let unexpected = 0;
+  const weak = await users.gate(resetRequest(recovery, "onlylowercase123"), {
+    cfg,
+    now,
+    fetcher: async () => {
+      unexpected++;
+      throw Error("unexpected request");
+    },
+  });
+  assert.equal((await weak.json()).status, "weak_password");
+  assert.equal(unexpected, 0);
+  assert.equal(weak.headers.get("set-cookie"), null);
+  let updated = false;
+  const reset = await users.gate(resetRequest(recovery), {
+    cfg,
+    now,
+    fetcher: async (url, opts) => {
+      if (url.startsWith("https://api.pwnedpasswords.com/range/"))
+        return new Response("A".repeat(35) + ":0");
+      if (url.includes("grant_type=pkce")) {
+        assert.equal(JSON.parse(opts.body).auth_code, "recovery-code");
+        assert.ok(JSON.parse(opts.body).code_verifier);
+        return Response.json({ access_token: "mock-recovery-token" });
+      }
+      assert.equal(opts.headers.Authorization, "Bearer mock-recovery-token");
+      if (opts.method === "PUT") {
+        assert.equal(JSON.parse(opts.body).password, newPassword);
+        updated = true;
+        return Response.json({ id: member });
+      }
+      return Response.json({
+        id: member,
+        role: "authenticated",
+        email_confirmed_at: "2026-01-01",
+        identities: [{ provider: "email" }],
+      });
+    },
+  });
+  assert.equal(updated, true);
+  assert.equal((await reset.json()).status, "password_updated");
+  assert.match(reset.headers.get("set-cookie"), /__Host-cd-recovery=;/);
+  assert.match(reset.headers.get("set-cookie"), /__Host-cd-user=;/);
+  // El rechazo de Supabase se distingue de un enlace caducado.
+  const providerRejected = await users.gate(resetRequest(recovery), {
+    cfg,
+    now,
+    fetcher: async (url, opts) => {
+      if (url.startsWith("https://api.pwnedpasswords.com/range/"))
+        return new Response("A".repeat(35) + ":0");
+      if (url.includes("grant_type=pkce")) return Response.json({ access_token: "mock" });
+      if (opts.method === "PUT")
+        return Response.json({ error_code: "weak_password" }, { status: 422 });
+      return Response.json({
+        id: member,
+        role: "authenticated",
+        email_confirmed_at: "2026-01-01",
+        identities: [{ provider: "email" }],
+      });
+    },
+  });
+  assert.equal((await providerRejected.json()).status, "recovery_weak_password");
+  assert.match(providerRejected.headers.get("set-cookie"), /__Host-cd-recovery=;/);
+  const rejected = await users.gate(post("/api/auth/recover", payload), {
+    cfg,
+    now,
+    fetcher: async () => new Response(null, { status: 400 }),
+  });
+  assert.equal((await rejected.json()).status, "recovery_email");
+  const missing = await users.gate(post("/api/auth/recover", { email: valid.email }), {
+    cfg,
+    now,
+    fetcher: noCalls,
+  });
+  assert.equal(missing.status, 400);
+});

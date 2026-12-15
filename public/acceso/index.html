@@ -49,7 +49,7 @@
                   maxlength="80"
               /></label>
             </div>
-            <label
+            <label id="email-label"
               >Correo electrónico<input
                 id="email"
                 name="email"
@@ -59,7 +59,7 @@
                 required
                 maxlength="254"
             /></label>
-            <label
+            <label id="password-label"
               >Contraseña<span class="password-field"
                 ><input
                   id="password"
@@ -78,6 +78,21 @@
                   >Ver</button
                 ></span
               ></label
+            >
+            <label id="confirmation-label" hidden
+              >Confirma la nueva contraseña
+              <input
+                id="confirmation"
+                type="password"
+                autocomplete="new-password"
+                minlength="12"
+                maxlength="72"
+                disabled
+              />
+            </label>
+            <p id="password-rules" class="field-help" role="status" aria-live="polite" hidden></p>
+            <button class="return" id="forgot-password" type="button" hidden
+              >¿Olvidaste tu contraseña?</button
             >
             <p id="password-help" class="field-help"
               >Utiliza una contraseña única de al menos 12 caracteres.</p
@@ -101,7 +116,7 @@
                 >.</span
               ></label
             >
-            <div class="captcha-area"
+            <div class="captcha-area" id="captcha-area"
               ><div id="turnstile-widget"></div
               ><p id="captcha-status" role="status" class="field-help"
                 >Cargando verificación de seguridad…</p
@@ -113,7 +128,7 @@
               >Crear cuenta <span aria-hidden="true">→</span></button
             >
           </form>
-          <div class="or"><span>o continúa con</span></div>
+          <div class="or" id="auth-or"><span>o continúa con</span></div>
           <button type="button" id="google-button" class="google-button" disabled
             ><svg width="21" height="21" viewBox="0 0 48 48" aria-hidden="true">
               <path
