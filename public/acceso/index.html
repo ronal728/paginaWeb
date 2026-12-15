@@ -124,9 +124,24 @@
                 >Reintentar verificación</button
               ></div
             >
-            <button class="sign-in" id="auth-submit" type="submit" disabled
-              >Crear cuenta <span aria-hidden="true">→</span></button
-            >
+            <button class="sign-in fold-send" id="auth-submit" type="submit" disabled>
+              <span id="auth-submit-label">Crear cuenta</span>
+              <span class="fold-icon" aria-hidden="true">
+                <svg class="fold-plane" viewBox="0 0 24 24">
+                  <path d="m22 2-7 20-4-9-9-4 20-7ZM11 13 22 2" />
+                </svg>
+                <svg class="fold-check" viewBox="0 0 24 24">
+                  <path d="m5 12 4 4L19 6" />
+                </svg>
+                <svg class="fold-error" viewBox="0 0 24 24">
+                  <path d="M12 8v5m0 4h.01" />
+                  <circle cx="12" cy="12" r="10" />
+                </svg>
+                <svg class="fold-arrow" viewBox="0 0 24 24">
+                  <path d="M4 12h15m-6-6 6 6-6 6" />
+                </svg>
+              </span>
+            </button>
           </form>
           <div class="or" id="auth-or"><span>o continúa con</span></div>
           <button type="button" id="google-button" class="google-button" disabled
