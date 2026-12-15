@@ -725,6 +725,51 @@ function initCertificateCarousel() {
 }
 initCertificateCarousel();
 
+// Carrusel destacado independiente: navegación táctil y por teclado.
+function initFeaturedCertificates() {
+  const track = document.querySelector("#featured-cert-track");
+  if (!track) return;
+  const cards = [...track.querySelectorAll(".featured-cert-card")];
+  const prev = document.querySelector("#featured-cert-prev");
+  const next = document.querySelector("#featured-cert-next");
+  const count = document.querySelector("#featured-cert-count");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let active = 0;
+  function sync() {
+    if (!track.clientWidth) return;
+    const left = track.getBoundingClientRect().left;
+    active = cards.reduce(
+      (best, card, index) =>
+        Math.abs(card.getBoundingClientRect().left - left) <
+        Math.abs(cards[best].getBoundingClientRect().left - left)
+          ? index
+          : best,
+      0
+    );
+    prev.disabled = track.scrollLeft <= 2;
+    next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+    count.textContent = active + 1 + " de " + cards.length + " destacados";
+  }
+  function move(direction) {
+    const index = Math.max(0, Math.min(cards.length - 1, active + direction));
+    const distance =
+      cards[index].getBoundingClientRect().left - track.getBoundingClientRect().left;
+    track.scrollBy({ left: distance, behavior: reducedMotion.matches ? "instant" : "smooth" });
+  }
+  prev.addEventListener("click", () => move(-1));
+  next.addEventListener("click", () => move(1));
+  track.addEventListener("scroll", sync, { passive: true });
+  track.addEventListener("keydown", (event) => {
+    if (event.target !== track || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    move(event.key === "ArrowRight" ? 1 : -1);
+  });
+  window.addEventListener("hashchange", () => requestAnimationFrame(sync));
+  window.addEventListener("resize", sync);
+  requestAnimationFrame(sync);
+}
+initFeaturedCertificates();
+
 // Inicialización de la navegación. showPage ya comprueba los informes cuando corresponde.
 window.addEventListener("hashchange", showPage);
 showPage();
