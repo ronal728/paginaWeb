@@ -356,30 +356,57 @@ footer {
     transition: none !important;
   }
 }
+/* Selector de acceso con cristal; aria-pressed conserva el estado real. */
 .auth-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 5px;
+  gap: 6px;
   padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border: 1px solid #a1c6b32e;
+  border-radius: 12px;
   margin: 0 0 19px;
   background: #0c2019;
 }
 .auth-tabs button {
-  border: 0;
-  border-radius: 7px;
-  padding: 9px;
-  color: var(--muted);
-  background: transparent;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #a1c6b34d;
+  border-radius: 9px;
+  padding: 8px;
+  color: #c0d6c9;
+  background: linear-gradient(45deg, transparent, #79797929, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   font: inherit;
   font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 3px 8px #00000025;
   cursor: pointer;
+  transition:
+    color 0.7s ease,
+    border-color 0.7s ease,
+    box-shadow 0.7s ease,
+    background 0.7s ease;
+}
+.auth-tabs button:hover,
+.auth-tabs button:focus-visible {
+  color: #86ffba;
+  border-color: #61ce94;
+  box-shadow: 0 3px 14px #22c55e55;
 }
 .auth-tabs button[aria-pressed="true"] {
-  background: #204c38;
-  color: var(--text);
+  background: linear-gradient(45deg, #153b2a, #86ffba22, #153b2a);
+  border-color: #86ffba;
+  color: #effff5;
   font-weight: 700;
+  box-shadow:
+    0 3px 14px #22c55e40,
+    inset 0 1px 6px #ffffff10;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-tabs button {
+    transition: none;
+  }
 }
 .account-form {
   display: grid;
@@ -391,21 +418,43 @@ footer {
   font-size: 13px;
   font-weight: 600;
 }
+/* Campos de cristal: mantiene intactos los tipos, validaciones y atributos del formulario. */
 .account-form input:not([type="checkbox"]) {
   width: 100%;
   min-width: 0;
   min-height: 43px;
-  background: #0b2018;
+  background: linear-gradient(45deg, transparent, #79797929, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   color: var(--text);
-  border: 1px solid #305542;
+  border: 1px solid #a1c6b34d;
   border-radius: 9px;
   padding: 10px 12px;
   font: inherit;
   font-size: 14px;
   outline-offset: 3px;
+  box-shadow: 0 3px 8px #00000025;
+  transition:
+    border-color 0.7s ease,
+    box-shadow 0.7s ease,
+    color 0.7s ease;
 }
-.account-form input::placeholder {
-  color: #779585;
+.account-form input:not([type="checkbox"])::placeholder {
+  color: #a6bfb1;
+}
+.account-form input:not([type="checkbox"]):not(:disabled):hover {
+  border-color: #61ce9473;
+  box-shadow: 0 3px 12px #22c55e33;
+}
+.account-form input:not([type="checkbox"]):focus {
+  border-color: #86ffba;
+  box-shadow: 0 3px 14px #22c55e55;
+  caret-color: #86ffba;
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-form input:not([type="checkbox"]) {
+    transition: none;
+  }
 }
 .account-form input:focus-visible,
 .auth-tabs button:focus-visible,
@@ -560,4 +609,273 @@ footer {
 }
 .captcha-retry[hidden] {
   display: none;
+}
+
+/* Fondo de red ilustrativo: se limita al panel visual y no intercepta el formulario. */
+.showcase .login-signal-map {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  pointer-events: none;
+  opacity: 0.95;
+}
+.showcase::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, #08191320, #08191388 43%, #08191328);
+}
+.showcase .signal-routes path {
+  stroke: #73ffc0;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-dasharray: 5 12;
+  animation: signal-travel 7s linear infinite;
+}
+.showcase .signal-routes path:nth-child(even) {
+  animation-direction: reverse;
+  animation-duration: 10s;
+}
+.showcase .signal-nodes circle {
+  fill: #a2ffd0;
+  stroke: #40e69a;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 5px #40e69a);
+  animation: signal-glow 3s ease-in-out infinite alternate;
+}
+.showcase .signal-nodes circle:nth-child(even) {
+  animation-delay: 1s;
+}
+@keyframes signal-travel {
+  to {
+    stroke-dashoffset: -68;
+  }
+}
+@keyframes signal-glow {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (max-width: 800px) {
+  .showcase .login-signal-map {
+    opacity: 0.88;
+  }
+}
+
+/* FoldSend: presentación local del estado de las solicitudes existentes. */
+.account-form .fold-send {
+  position: relative;
+  overflow: hidden;
+  min-height: 52px;
+  border-radius: 15px;
+}
+.fold-send #auth-submit-label {
+  margin: 0;
+  flex: 1;
+  text-align: center;
+}
+.fold-send .fold-icon {
+  display: grid;
+  flex: 0 0 24px;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+.fold-icon svg {
+  display: none;
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fold-send[data-fold-mode="send"][data-fold-state="idle"] .fold-plane,
+.fold-send[data-fold-state="pending"] .fold-plane,
+.fold-send[data-fold-state="success"] .fold-check,
+.fold-send[data-fold-state="error"] .fold-error,
+.fold-send[data-fold-mode="normal"] .fold-arrow {
+  display: block;
+}
+.account-form .fold-send[data-fold-mode="send"] {
+  color: #e4fff0;
+  background: linear-gradient(145deg, #295e44, #153a29);
+  border-color: #80d7a6;
+  box-shadow: inset 0 1px 5px #ffffff20;
+}
+.account-form .fold-send[data-fold-state="pending"] {
+  opacity: 1;
+  cursor: progress;
+}
+.fold-send[data-fold-state="pending"] .fold-plane {
+  animation: fold-send-flight 1.05s ease-in-out both;
+}
+.account-form .fold-send[data-fold-state="success"] {
+  opacity: 1;
+  background: #225c40;
+  color: #c5ffe0;
+  border-color: #8cd8b6;
+}
+.account-form .fold-send[data-fold-state="error"] {
+  opacity: 1;
+  color: #ffdad4;
+  background: #4b2929;
+  border-color: #f29b91;
+}
+@keyframes fold-send-flight {
+  0% {
+    transform: translate(0, 0) rotate(0);
+  }
+  40% {
+    transform: translate(-20px, 7px) rotate(-22deg) scale(0.85);
+  }
+  100% {
+    transform: translate(75px, -60px) rotate(-24deg) scale(0.4);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold-send[data-fold-state="pending"] .fold-plane {
+    animation: none;
+  }
+}
+
+/* Recuperación: cristal discreto y reflejo verde, sin cambiar el formulario. */
+.account-form #forgot-password {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 24px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: linear-gradient(45deg, transparent, #79797929, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #c0d6c9;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+  box-shadow: 0 3px 8px #00000025;
+  cursor: pointer;
+  transition:
+    color 0.7s ease,
+    box-shadow 0.7s ease,
+    border-color 0.7s ease;
+}
+.account-form #forgot-password:not([hidden]):hover,
+.account-form #forgot-password:focus-visible {
+  color: #86ffba;
+  border-color: #61ce944d;
+  box-shadow: 0 3px 14px #22c55e55;
+}
+.account-form #forgot-password:focus-visible {
+  outline: 2px solid #86ffba;
+  outline-offset: 3px;
+}
+.account-form #forgot-password[hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-form #forgot-password {
+    transition: none;
+  }
+}
+
+/* Mismo cristal del enlace de recuperación para el registro y el reintento CAPTCHA. */
+.account-form .fold-send[data-fold-mode="send"][data-fold-state="idle"],
+.account-form .fold-send[data-fold-mode="send"][data-fold-state="pending"],
+.account-form .captcha-retry {
+  background: linear-gradient(45deg, transparent, #79797929, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #c0d6c9;
+  border: 1px solid #a1c6b32e;
+  box-shadow: 0 3px 8px #00000025;
+  transition:
+    color 0.7s ease,
+    box-shadow 0.7s ease,
+    border-color 0.7s ease;
+}
+.account-form .captcha-retry {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 24px;
+  border-radius: 8px;
+  text-align: center;
+}
+.account-form .fold-send[data-fold-mode="send"][data-fold-state="idle"]:not(:disabled):hover,
+.account-form .fold-send[data-fold-mode="send"][data-fold-state="idle"]:focus-visible,
+.account-form .captcha-retry:not(:disabled):hover,
+.account-form .captcha-retry:focus-visible {
+  color: #86ffba;
+  border-color: #61ce944d;
+  box-shadow: 0 3px 14px #22c55e55;
+}
+.account-form .fold-send[data-fold-mode="send"]:focus-visible,
+.account-form .captcha-retry:focus-visible {
+  outline: 2px solid #86ffba;
+  outline-offset: 3px;
+}
+.account-form .fold-send[data-fold-mode="send"]:hover {
+  transform: none;
+}
+.account-form .fold-send[data-fold-mode="send"][data-fold-state="idle"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-form .fold-send[data-fold-mode="send"],
+  .account-form .captcha-retry {
+    transition: none;
+  }
+}
+
+/* Enlace de regreso al portafolio: mismo cristal, sin alterar el destino. */
+.form a.return {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 10px 22px;
+  border: 1px solid #a1c6b34d;
+  border-radius: 9px;
+  background: linear-gradient(45deg, transparent, #79797929, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #c0d6c9;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 3px 8px #00000025;
+  transition:
+    color 0.7s ease,
+    border-color 0.7s ease,
+    box-shadow 0.7s ease;
+}
+.form a.return:hover,
+.form a.return:focus-visible {
+  color: #86ffba;
+  border-color: #61ce94;
+  box-shadow: 0 3px 14px #22c55e55;
+}
+.form a.return:focus-visible {
+  outline: 2px solid #86ffba;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .form a.return {
+    transition: none;
+  }
 }

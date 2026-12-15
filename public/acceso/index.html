@@ -124,9 +124,24 @@
                 >Reintentar verificación</button
               ></div
             >
-            <button class="sign-in" id="auth-submit" type="submit" disabled
-              >Crear cuenta <span aria-hidden="true">→</span></button
-            >
+            <button class="sign-in fold-send" id="auth-submit" type="submit" disabled>
+              <span id="auth-submit-label">Crear cuenta</span>
+              <span class="fold-icon" aria-hidden="true">
+                <svg class="fold-plane" viewBox="0 0 24 24">
+                  <path d="m22 2-7 20-4-9-9-4 20-7ZM11 13 22 2" />
+                </svg>
+                <svg class="fold-check" viewBox="0 0 24 24">
+                  <path d="m5 12 4 4L19 6" />
+                </svg>
+                <svg class="fold-error" viewBox="0 0 24 24">
+                  <path d="M12 8v5m0 4h.01" />
+                  <circle cx="12" cy="12" r="10" />
+                </svg>
+                <svg class="fold-arrow" viewBox="0 0 24 24">
+                  <path d="M4 12h15m-6-6 6 6-6 6" />
+                </svg>
+              </span>
+            </button>
           </form>
           <div class="or" id="auth-or"><span>o continúa con</span></div>
           <button type="button" id="google-button" class="google-button" disabled
@@ -165,12 +180,63 @@
               del firewall quedan reservados al administrador.</span
             ></p
           >
-          <a class="return" href="../index.html#inicio">← Volver al portafolio</a>
+          <a class="return" href="../index.html#inicio">Volver al portafolio</a>
         </div>
         <footer>© 2026 Ronal Estudio · CyberDefense Center</footer>
       </section>
       <aside class="showcase" aria-label="Características del centro de seguridad">
-        <div class="orb" aria-hidden="true"></div><div class="mesh" aria-hidden="true"></div>
+        <!-- Mapa decorativo original: las conexiones son ilustrativas, no telemetría. -->
+        <svg
+          class="login-signal-map"
+          viewBox="0 0 720 360"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <defs>
+            <pattern id="signal-dots" width="6" height="6" patternUnits="userSpaceOnUse">
+              <circle cx="3" cy="3" r="1.15" fill="#77dca6" />
+            </pattern>
+          </defs>
+          <rect width="720" height="360" fill="url(#signal-dots)" opacity="0.12" />
+          <g fill="url(#signal-dots)" opacity="0.82">
+            <path
+              d="M26 70 47 47 95 40 123 48 157 37 184 59 204 57 226 84 213 113 194 124 181 146 160 151 152 172 166 181 172 194 159 201 138 181 126 162 108 155 92 143 83 125 57 113 44 91 27 89Z"
+            />
+            <path
+              d="M181 192 205 188 226 201 241 227 232 246 219 260 212 284 195 318 184 309 176 288 173 265 161 240 164 215Z"
+            />
+            <path d="M214 35 246 24 274 32 281 49 258 74 233 68 223 56Z" />
+            <path
+              d="M326 111 341 92 354 84 353 65 375 48 389 56 382 82 403 87 421 77 438 78 450 58 481 48 516 50 544 43 573 54 613 48 657 64 684 81 663 97 637 101 628 121 606 133 592 148 582 179 560 164 546 157 530 177 515 195 506 173 489 148 468 140 451 147 434 131 416 121 398 136 379 126 369 141 351 127 334 131Z"
+            />
+            <path
+              d="M341 145 367 139 391 146 412 164 427 192 407 202 399 230 380 264 364 253 357 229 340 214 328 181Z"
+            />
+            <path d="M439 143 461 146 472 169 458 191 444 182 431 161Z" />
+            <path d="M566 191 581 182 592 197 607 198 618 211 600 218 579 212Z" />
+            <path d="M599 238 630 226 658 229 678 253 674 275 645 280 620 266 602 270 587 255Z" />
+            <path d="M695 280 704 264 710 277 701 296 688 303Z" />
+            <path d="M411 246 419 235 424 249 416 271 409 266Z" />
+            <path d="M645 127 653 108 659 117 652 143 643 148Z" />
+          </g>
+          <g class="signal-routes" fill="none">
+            <path d="M182 196 Q235 70 373 99" />
+            <path d="M182 196 Q272 112 398 190" />
+            <path d="M182 196 Q112 112 119 105" />
+            <path d="M373 99 Q466 20 590 136" />
+            <path d="M398 190 Q509 100 640 251" />
+            <path d="M119 105 Q341 -23 590 136" />
+          </g>
+          <g class="signal-nodes">
+            <circle cx="182" cy="196" r="4" />
+            <circle cx="373" cy="99" r="4" />
+            <circle cx="398" cy="190" r="4" />
+            <circle cx="119" cy="105" r="4" />
+            <circle cx="590" cy="136" r="4" />
+            <circle cx="640" cy="251" r="4" />
+          </g>
+        </svg>
         <div class="show-top"
           ><span>CYBERDEFENSE / CENTER</span><span class="pill"><i></i> Entorno privado</span></div
         >
