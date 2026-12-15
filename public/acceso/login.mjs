@@ -5,6 +5,11 @@ const messages = {
   recovery_expired: "El enlace no es válido o ha caducado. Solicita uno nuevo.",
   password_updated: "Contraseña actualizada. Inicia sesión con tu nueva contraseña.",
   password_mismatch: "Las contraseñas no coinciden.",
+  weak_password: "La contraseña debe cumplir todos los requisitos indicados.",
+  recovery_weak_password: "Supabase rechazó la contraseña por su política de seguridad. Solicita un enlace nuevo.",
+  recovery_same_password: "La nueva contraseña debe ser diferente a la anterior. Solicita un enlace nuevo.",
+  recovery_identity: "Esta cuenta no admite recuperación por contraseña. Usa su método de acceso habitual.",
+  recovery_failed: "No se pudo completar el cambio. Solicita un enlace nuevo e inténtalo nuevamente.",
   compromised_password:
     "Esta contraseña aparece en registros de filtraciones. Elige una contraseña nueva y única.",
   password_check_unavailable:
@@ -34,9 +39,31 @@ let register = true,
   scriptNode = null;
 const captchaSiteKey = "0x4AAAAAAGvsQFqgDs5NyIKE";
 // Impide enviar el formulario mientras no exista un token CAPTCHA.
-function syncSubmit() {
-  $("auth-submit").disabled = busy || (recoveryMode !== "reset" && !captchaToken);
+// Comprueba los requisitos sin transmitir ni guardar la contraseña.
+function passwordRules(value) {
+  return [
+    value.length >= 12 && new TextEncoder().encode(value).length <= 72,
+    /[A-Z]/.test(value),
+    /[a-z]/.test(value),
+    /[0-9]/.test(value),
+    /[!@#$%^&*()_+\-=\[\]{};'\\:"|<>?,./`~]/.test(value),
+  ];
 }
+function syncSubmit() {
+  const reset = recoveryMode === "reset";
+  const rules = passwordRules($("password").value);
+  const matching = $("password").value !== "" && $("password").value === $("confirmation").value;
+  $("password-rules").hidden = !reset;
+  if (reset) {
+    const labels = ["12 caracteres como mínimo (máximo 72 bytes)", "Mayúscula", "Minúscula", "Número", "Carácter especial"];
+    $("password-rules").textContent = rules.map((ok, i) => (ok ? "✓ " : "○ ") + labels[i]).join(" · ") +
+      " · " + (matching ? "✓ " : "○ ") + "Las contraseñas coinciden";
+  }
+  $("auth-submit").disabled =
+    busy || (reset ? !rules.every(Boolean) || !matching : !captchaToken);
+}
+$("password").addEventListener("input", syncSubmit);
+$("confirmation").addEventListener("input", syncSubmit);
 function captchaStatus(message, retry = false) {
   $("captcha-status").textContent = message;
   $("captcha-retry").hidden = !retry;
@@ -259,6 +286,10 @@ $("show-password").addEventListener("click", () => {
 $("account-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (busy || (recoveryMode !== "reset" && !captchaToken)) return;
+  if (recoveryMode === "reset" && !passwordRules($("password").value).every(Boolean)) {
+    message("weak_password");
+    return;
+  }
   if (recoveryMode === "reset" && $("password").value !== $("confirmation").value) {
     message("password_mismatch");
     return;
@@ -303,7 +334,7 @@ $("account-form").addEventListener("submit", async (e) => {
     if (result.status === "password_updated") {
       $("password").value = "";
       mode(false);
-    } else if (result.status === "recovery_expired") {
+    } else if (["recovery_expired", "recovery_weak_password", "recovery_same_password", "recovery_identity", "recovery_failed"].includes(result.status)) {
       recoverMode();
     }
     message(result.status);
