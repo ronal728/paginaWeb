@@ -1,6 +1,10 @@
 // Controlador del formulario de acceso y registro.
 const $ = (id) => document.getElementById(id);
 const messages = {
+  recovery_email: "Si la cuenta admite recuperación y la solicitud es válida, recibirás un correo. Abre el enlace en este mismo navegador.",
+  recovery_expired: "El enlace no es válido o ha caducado. Solicita uno nuevo.",
+  password_updated: "Contraseña actualizada. Inicia sesión con tu nueva contraseña.",
+  password_mismatch: "Las contraseñas no coinciden.",
   compromised_password:
     "Esta contraseña aparece en registros de filtraciones. Elige una contraseña nueva y única.",
   password_check_unavailable:
@@ -20,6 +24,7 @@ const messages = {
   network: "No se pudo conectar. Intenta nuevamente.",
 };
 let register = true,
+  recoveryMode = null,
   busy = false,
   captchaToken = "",
   widgetId = null,
@@ -30,7 +35,7 @@ let register = true,
 const captchaSiteKey = "0x4AAAAAAGvsQFqgDs5NyIKE";
 // Impide enviar el formulario mientras no exista un token CAPTCHA.
 function syncSubmit() {
-  $("auth-submit").disabled = busy || !captchaToken;
+  $("auth-submit").disabled = busy || (recoveryMode !== "reset" && !captchaToken);
 }
 function captchaStatus(message, retry = false) {
   $("captcha-status").textContent = message;
@@ -158,6 +163,7 @@ function message(key) {
 }
 // Alterna entre registro e inicio de sesión y ajusta los campos.
 function mode(value) {
+  recoveryMode = null;
   register = value;
   $("title").textContent = value ? "Crea tu cuenta." : "Bienvenido de nuevo.";
   $("auth-description").textContent = value
@@ -176,12 +182,68 @@ function mode(value) {
   $("password").placeholder = value ? "Mínimo 12 caracteres" : "Tu contraseña";
   $("auth-submit").textContent = value ? "Crear cuenta →" : "Iniciar sesión →";
   $("auth-message").hidden = true;
+  $("forgot-password").hidden = value;
+  $("email-label").hidden = false;
+  $("email").disabled = false;
+  $("email").required = true;
+  $("password-label").hidden = false;
+  $("password").disabled = false;
+  $("password").required = true;
+  $("confirmation-label").hidden = true;
+  $("confirmation").disabled = true;
+  $("confirmation").required = false;
+  $("confirmation").value = "";
+  for (const id of ["consent", "terms"]) {
+    $(id + "-label").hidden = false;
+    $(id).disabled = false;
+    $(id).required = true;
+  }
+  $("captcha-area").hidden = false;
+  $("auth-or").hidden = false;
+  $("google-button").hidden = false;
+  syncSubmit();
 }
+// Mantiene la recuperación en el mismo formulario sin solicitar consentimiento nuevo.
+function recoverMode(reset = false) {
+  mode(false);
+  recoveryMode = reset ? "reset" : "recover";
+  $("title").textContent = reset ? "Nueva contraseña." : "Recupera tu cuenta.";
+  $("auth-description").textContent = reset
+    ? "Elige una contraseña nueva y única, de al menos 12 caracteres."
+    : "Escribe tu correo para solicitar un enlace seguro de recuperación.";
+  $("forgot-password").hidden = true;
+  $("email-label").hidden = reset;
+  $("email").disabled = reset;
+  $("email").required = !reset;
+  $("password-label").hidden = !reset;
+  $("password").disabled = !reset;
+  $("password").required = reset;
+  $("password").value = "";
+  $("password").minLength = 12;
+  $("password").autocomplete = "new-password";
+  $("password").placeholder = "Mínimo 12 caracteres";
+  $("confirmation-label").hidden = !reset;
+  $("confirmation").disabled = !reset;
+  $("confirmation").required = reset;
+  for (const id of ["consent", "terms"]) {
+    $(id + "-label").hidden = true;
+    $(id).disabled = true;
+    $(id).required = false;
+  }
+  $("captcha-area").hidden = reset;
+  $("auth-or").hidden = true;
+  $("google-button").hidden = true;
+  $("auth-submit").textContent = reset ? "Restablecer contraseña →" : "Enviar enlace →";
+  syncSubmit();
+}
+$("forgot-password").addEventListener("click", () => {
+  if (!busy) recoverMode();
+});
 $("register-tab").addEventListener("click", () => {
-  if (!busy) mode(true);
+  if (!busy) { mode(true); if (!captchaToken) loadCaptcha(); }
 });
 $("login-tab").addEventListener("click", () => {
-  if (!busy) mode(false);
+  if (!busy) { mode(false); if (!captchaToken) loadCaptcha(); }
 });
 $("show-password").addEventListener("click", () => {
   const visible = $("password").type === "password";
@@ -196,11 +258,19 @@ $("show-password").addEventListener("click", () => {
 // Envía datos al servidor del mismo origen; no almacena contraseñas en el navegador.
 $("account-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (busy || !captchaToken) return;
+  if (busy || (recoveryMode !== "reset" && !captchaToken)) return;
+  if (recoveryMode === "reset" && $("password").value !== $("confirmation").value) {
+    message("password_mismatch");
+    return;
+  }
   busy = true;
   $("auth-submit").disabled = true;
   $("auth-message").hidden = true;
-  const payload = {
+  const payload = recoveryMode === "reset" ? {
+    password: $("password").value, confirmation: $("confirmation").value,
+  } : recoveryMode === "recover" ? {
+    email: $("email").value, captcha_token: captchaToken,
+  } : {
     captcha_token: captchaToken,
     email: $("email").value,
     password: $("password").value,
@@ -216,7 +286,8 @@ $("account-form").addEventListener("submit", async (e) => {
       : {}),
   };
   try {
-    const response = await fetch(register ? "/api/auth/register" : "/api/auth/login", {
+    const endpoint = recoveryMode === "reset" ? "/api/auth/reset" : recoveryMode === "recover" ? "/api/auth/recover" : register ? "/api/auth/register" : "/api/auth/login";
+    const response = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -229,22 +300,31 @@ $("account-form").addEventListener("submit", async (e) => {
       location.replace("/dashboard/index.html");
       return;
     }
+    if (result.status === "password_updated") {
+      $("password").value = "";
+      mode(false);
+    } else if (result.status === "recovery_expired") {
+      recoverMode();
+    }
     message(result.status);
     if (result.status === "check_email") $("password").value = "";
   } catch {
     message("network");
   } finally {
     busy = false;
-    resetCaptcha();
+    if (recoveryMode !== "reset") resetCaptcha();
     syncSubmit();
   }
 });
 const state = new URLSearchParams(location.search).get("estado");
-if (Object.hasOwn(messages, state)) {
+if (state === "reset") {
+  recoverMode(true);
+  history.replaceState(null, "", location.pathname);
+} else if (Object.hasOwn(messages, state)) {
   message(state);
   history.replaceState(null, "", location.pathname);
 }
-loadCaptcha();
+if (recoveryMode !== "reset") loadCaptcha();
 syncSubmit();
 
 // Solicita el flujo OAuth al servidor y valida el destino de la redirección.
