@@ -742,3 +742,52 @@ footer {
     transition: none;
   }
 }
+
+/* Mismo cristal del enlace de recuperación para el registro y el reintento CAPTCHA. */
+.account-form .fold-send[data-fold-mode="send"][data-fold-state="idle"],
+.account-form .fold-send[data-fold-mode="send"][data-fold-state="pending"],
+.account-form .captcha-retry {
+  background: linear-gradient(45deg, transparent, #79797929, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #c0d6c9;
+  border: 1px solid #a1c6b32e;
+  box-shadow: 0 3px 8px #00000025;
+  transition:
+    color 0.7s ease,
+    box-shadow 0.7s ease,
+    border-color 0.7s ease;
+}
+.account-form .captcha-retry {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 24px;
+  border-radius: 8px;
+  text-align: center;
+}
+.account-form .fold-send[data-fold-mode="send"][data-fold-state="idle"]:not(:disabled):hover,
+.account-form .fold-send[data-fold-mode="send"][data-fold-state="idle"]:focus-visible,
+.account-form .captcha-retry:not(:disabled):hover,
+.account-form .captcha-retry:focus-visible {
+  color: #86ffba;
+  border-color: #61ce944d;
+  box-shadow: 0 3px 14px #22c55e55;
+}
+.account-form .fold-send[data-fold-mode="send"]:focus-visible,
+.account-form .captcha-retry:focus-visible {
+  outline: 2px solid #86ffba;
+  outline-offset: 3px;
+}
+.account-form .fold-send[data-fold-mode="send"]:hover {
+  transform: none;
+}
+.account-form .fold-send[data-fold-mode="send"][data-fold-state="idle"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-form .fold-send[data-fold-mode="send"],
+  .account-form .captcha-retry {
+    transition: none;
+  }
+}
