@@ -320,7 +320,8 @@ test("password recovery is generic and requires original browser", async () => {
   assert.match(cookies, /__Host-cd-recovery=/);
   const recovery = cookies.match(/__Host-cd-recovery=[^;]+/)[0];
   assert.equal(users.session(recovery, cfg, now), null);
-  const resetRequest = (cookie, password = valid.password) =>
+  const newPassword = "Example-Reset!42";
+  const resetRequest = (cookie, password = newPassword) =>
     req("/api/auth/reset", {
       method: "POST",
       headers: { "Content-Type": "application/json", Origin: cfg.origin, Cookie: cookie },
@@ -338,6 +339,19 @@ test("password recovery is generic and requires original browser", async () => {
       .status,
     401
   );
+  // Un rechazo local no consume el código ni consulta al proveedor.
+  let unexpected = 0;
+  const weak = await users.gate(resetRequest(recovery, "onlylowercase123"), {
+    cfg,
+    now,
+    fetcher: async () => {
+      unexpected++;
+      throw Error("unexpected request");
+    },
+  });
+  assert.equal((await weak.json()).status, "weak_password");
+  assert.equal(unexpected, 0);
+  assert.equal(weak.headers.get("set-cookie"), null);
   let updated = false;
   const reset = await users.gate(resetRequest(recovery), {
     cfg,
@@ -352,7 +366,7 @@ test("password recovery is generic and requires original browser", async () => {
       }
       assert.equal(opts.headers.Authorization, "Bearer mock-recovery-token");
       if (opts.method === "PUT") {
-        assert.equal(JSON.parse(opts.body).password, valid.password);
+        assert.equal(JSON.parse(opts.body).password, newPassword);
         updated = true;
         return Response.json({ id: member });
       }
@@ -368,6 +382,26 @@ test("password recovery is generic and requires original browser", async () => {
   assert.equal((await reset.json()).status, "password_updated");
   assert.match(reset.headers.get("set-cookie"), /__Host-cd-recovery=;/);
   assert.match(reset.headers.get("set-cookie"), /__Host-cd-user=;/);
+  // El rechazo de Supabase se distingue de un enlace caducado.
+  const providerRejected = await users.gate(resetRequest(recovery), {
+    cfg,
+    now,
+    fetcher: async (url, opts) => {
+      if (url.startsWith("https://api.pwnedpasswords.com/range/"))
+        return new Response("A".repeat(35) + ":0");
+      if (url.includes("grant_type=pkce")) return Response.json({ access_token: "mock" });
+      if (opts.method === "PUT")
+        return Response.json({ error_code: "weak_password" }, { status: 422 });
+      return Response.json({
+        id: member,
+        role: "authenticated",
+        email_confirmed_at: "2026-01-01",
+        identities: [{ provider: "email" }],
+      });
+    },
+  });
+  assert.equal((await providerRejected.json()).status, "recovery_weak_password");
+  assert.match(providerRejected.headers.get("set-cookie"), /__Host-cd-recovery=;/);
   const rejected = await users.gate(post("/api/auth/recover", payload), {
     cfg,
     now,
