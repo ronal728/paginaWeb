@@ -1,3 +1,4 @@
+// Controlador del dashboard: navegación, laboratorio y utilidades.
 import {baseline,traffic,statistics,anomalies,events,findings} from "./model.mjs";
 import {createAnimatedContent} from "./animated-content.mjs";
 import {installClickSpark} from "./click-spark.mjs";
@@ -11,6 +12,7 @@ const svgEl=(tag,attrs={})=>{const node=document.createElementNS("http://www.w3.
 let samples=[...traffic], threshold=3, view="live-monitor", risk=12;
 const stats=statistics(baseline);
 const currentAnomalies=()=>anomalies(samples,baseline,threshold);
+// Cambia el módulo visible y actualiza el estado de navegación.
 function navigate(next){
  if(!document.querySelector('section[data-panel][id="'+next+'"]'))return;
  view=next;
@@ -23,6 +25,7 @@ function navigate(next){
 }
 for(const b of document.querySelectorAll("[data-view]"))b.addEventListener("click",()=>navigate(b.dataset.view));
 for(const b of document.querySelectorAll("[data-go]"))b.addEventListener("click",()=>navigate(b.dataset.go));
+// Representa las métricas de demostración, no los datos reales del firewall.
 function renderMetrics(){
  $("m-critical").textContent=events.filter(e=>e.severity==="Crítica").length;
  $("m-blocked").textContent=events.filter(e=>e.action==="Bloqueada").length;
@@ -45,6 +48,7 @@ function renderEvents(){
 }
 $("search").addEventListener("input",()=>{if(view!=="overview"&&view!=="firewall"&&view!=="live-monitor")navigate("firewall");if(view==="live-monitor")return;renderEvents()});
 $("severity").addEventListener("change",renderEvents);
+// Dibuja muestras y anomalías del modelo estadístico.
 function renderChart(){
  const hits=currentAnomalies(), set=new Map(hits.map(a=>[a.i,a]));
  const w=720,h=250,left=45,right=18,top=22,bottom=36;
@@ -97,6 +101,7 @@ installIntegrityVerifier(document, crypto);
 for(const e of events.slice(0,3)){const a=el("div",undefined,"alert");a.append(el("b",e.rule),el("small",e.severity+" · "+e.time));$("alerts").append(a)}
 let assets=[{id:1,name:"Servidor RHEL (ejemplo)",type:"Servidor"},{id:2,name:"Router de laboratorio",type:"Red"},{id:3,name:"Estación de pruebas",type:"Estación"}],nextId=4,editing=null;
 function resetAssetForm(){editing=null;$("asset-form").reset();$("asset-save").textContent="Agregar";$("asset-cancel").hidden=true}
+// Actualiza la vista del inventario de laboratorio.
 function renderAssets(){
  const list=$("asset-list");list.replaceChildren();for(const a of assets){
   const row=el("div",undefined,"asset-row"),name=el("span");name.append(el("b",a.name),el("small",a.type+" · ID "+a.id));const edit=el("button","Editar"),remove=el("button","Eliminar");edit.type=remove.type="button";

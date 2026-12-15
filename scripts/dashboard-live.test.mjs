@@ -1,3 +1,4 @@
+// Pruebas de disponibilidad y autorización del monitoreo.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {summarize,probe} from "../public/dashboard/live-monitor.mjs";

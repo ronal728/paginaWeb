@@ -64,6 +64,20 @@ jobs:
       - name: Validar código formateado
         run: |
           npm run format:all
+          node --input-type=module <<'NODE'
+          import { execFileSync } from "node:child_process";
+          import { readFileSync } from "node:fs";
+          import { createHash } from "node:crypto";
+          const files = execFileSync("git", ["diff", "--name-only", "-z"]).toString().split("\0").filter(Boolean);
+          for (const path of files) {
+            if (!/^(?:public\/(?:acceso|dashboard)\/[^/]+\.(?:html|css|js|mjs)|(?:lib|api|scripts)\/[^/]+\.(?:js|mjs|cjs)|middleware\.ts|package\.json|vercel\.json)$/.test(path)) throw Error("Unexpected path: " + path);
+            const buffer = readFileSync(path);
+            const encoded = buffer.toString("base64");
+            console.log("FORMAT_FILE " + JSON.stringify({path, sha256:createHash("sha256").update(buffer).digest("hex"), length:encoded.length}));
+            for (let i = 0; i < encoded.length; i += 4000) console.log("FORMAT_CHUNK " + encoded.slice(i, i + 4000));
+            console.log("FORMAT_END");
+          }
+          NODE
           npm run format:all:check
           npm run check
           node scripts/assemble-cybershield-report.cjs

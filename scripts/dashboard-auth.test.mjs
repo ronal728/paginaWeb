@@ -1,3 +1,4 @@
+// Pruebas de firma y del flujo de autenticación anterior.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {config,gate,sessionToken,sessionValid,beginOAuth,cookieValue,SESSION,STATE} from "../lib/dashboard-auth.mjs";

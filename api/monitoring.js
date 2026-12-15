@@ -5,6 +5,7 @@ const TEAM="team_Tcnhqlj4RgZCRH3zXbBW22CZ";
 const HOST="paginawebportafolio.vercel.app";
 const ENDPOINT="https://api.vercel.com/v1/security/firewall/";
 const validCount=v=>Number.isSafeInteger(v)&&v>=0;
+// Consulta únicamente rutas fijas de la API de Vercel.
 async function getJson(path,params,token,fetcher){
  const u=new URL(ENDPOINT+path);
  for(const [k,v] of Object.entries({projectId:PROJECT,teamId:TEAM,...params}))u.searchParams.set(k,String(v));
@@ -12,6 +13,7 @@ async function getJson(path,params,token,fetcher){
  if(!r.ok)throw Error("upstream unavailable");
  return r.json();
 }
+// Obtiene estadísticas agregadas y distingue respuestas parciales.
 async function aggregate(token,fetcher=fetch,now=Date.now()){
  const result={source:"Vercel Firewall",checkedAt:new Date(now).toISOString(),windowMinutes:60,attackReports:null,actions:null,partial:false};
  const attack=getJson("attack-status",{},token,fetcher).then(v=>{
@@ -35,6 +37,7 @@ async function aggregate(token,fetcher=fetch,now=Date.now()){
  })().catch(()=>{});
  await Promise.all([attack,actions]);return result;
 }
+// Verifica la autorización administrativa antes de consultar la fuente externa.
 async function handler(req,res){
  res.setHeader("X-Content-Type-Options","nosniff");
  res.setHeader("Cache-Control","private, no-store");

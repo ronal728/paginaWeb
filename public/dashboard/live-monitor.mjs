@@ -1,3 +1,4 @@
+// Mediciones observadas en el navegador; no equivalen a vigilancia continua.
 // Live measurements, not simulation. No cookies, visitor IDs or personal telemetry.
 export const summarize=rows=>({total:rows.length,ok:rows.filter(r=>r.ok).length,availability:rows.length?100*rows.filter(r=>r.ok).length/rows.length:null});
 export async function probe(fetcher,url,clock=()=>performance.now()){

@@ -1,3 +1,4 @@
+// Pruebas de autenticación Supabase y autorización con identidades ficticias.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
