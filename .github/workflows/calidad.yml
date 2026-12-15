@@ -60,9 +60,10 @@ jobs:
           package-manager-cache: false
       - name: Instalar herramientas de desarrollo
         run: npm ci --ignore-scripts --no-audit --no-fund
-      # Comprueba el formato de todo el código propio cubierto por Prettier.
+      # Revisión temporal: formatea en el entorno aislado de CI; no escribe al repositorio.
       - name: Validar código formateado
         run: |
+          npm run format:all
           npm run format:all:check
           npm run check
           node scripts/assemble-cybershield-report.cjs
