@@ -133,16 +133,19 @@ test("login verifies identity and email; only admin UUID may query telemetry", a
 test("Google pilot is independent of email registration and fails closed", async () => {
   const input = { consent: true, terms: true };
   const closed = { ...cfg, registration: false };
-  for (const config of [
-    { ...closed, google: false },
-    { ...closed, googleTestUser: null },
-  ]) {
+  for (const config of [{ ...closed, google: false }, { ...closed, googleTestUser: null }]) {
     const r = await users.gate(post("/api/auth/google", input), { cfg: config, now });
     assert.equal(r.status, 503);
     assert.equal((await r.json()).status, "google_disabled");
   }
-  assert.equal((await users.gate(post("/api/auth/google", input), { cfg: closed, now })).status, 200);
-  assert.equal((await users.gate(post("/api/auth/register", valid), { cfg: closed, now })).status, 503);
+  assert.equal(
+    (await users.gate(post("/api/auth/google", input), { cfg: closed, now })).status,
+    200
+  );
+  assert.equal(
+    (await users.gate(post("/api/auth/register", valid), { cfg: closed, now })).status,
+    503
+  );
 });
 test("Google PKCE redirects to configured provider; callback requires original cookie", async () => {
   assert.equal(
