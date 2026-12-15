@@ -561,3 +561,61 @@ footer {
 .captcha-retry[hidden] {
   display: none;
 }
+
+/* Fondo de red ilustrativo: se limita al panel visual y no intercepta el formulario. */
+.showcase .login-signal-map {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.8;
+}
+.showcase::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, #08191344, #08191398 43%, #08191344);
+}
+.showcase .signal-routes path {
+  stroke: #73ffc0;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-dasharray: 5 12;
+  animation: signal-travel 7s linear infinite;
+}
+.showcase .signal-routes path:nth-child(even) {
+  animation-direction: reverse;
+  animation-duration: 10s;
+}
+.showcase .signal-nodes circle {
+  fill: #a2ffd0;
+  stroke: #40e69a;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 5px #40e69a);
+  animation: signal-glow 3s ease-in-out infinite alternate;
+}
+.showcase .signal-nodes circle:nth-child(even) {
+  animation-delay: 1s;
+}
+@keyframes signal-travel {
+  to {
+    stroke-dashoffset: -68;
+  }
+}
+@keyframes signal-glow {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (max-width: 800px) {
+  .showcase .login-signal-map {
+    opacity: 0.7;
+  }
+}
