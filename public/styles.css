@@ -3821,9 +3821,90 @@ video {
   gap: 14px;
   font-size: 0.8rem;
 }
-.featured-cert-controls .button:disabled {
-  opacity: 0.4;
+/* Controles Liquid Glass dorados: forma suave, sin afectar otros botones. */
+.featured-cert-controls .featured-glass-arrow {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 56px;
+  width: 56px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #e8d29b99;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #d4b66c55, #1a382e 57%, #bfa06433);
+  color: #ffe7ac;
+  box-shadow:
+    inset 0 1px 2px #fff5cf66,
+    inset 0 -2px 5px #00000035,
+    0 5px 13px #00000038;
+  cursor: pointer;
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+@supports (backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px)) {
+  .featured-cert-controls .featured-glass-arrow {
+    background: linear-gradient(145deg, #e2c67e55, #26463844 57%, #bfa06433);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+}
+.featured-glass-arrow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(120deg, transparent 20%, #fff0bd55 50%, transparent 80%);
+  transform: translateX(-110%);
+  transition: transform 0.55s ease;
+  pointer-events: none;
+  z-index: -1;
+}
+.featured-glass-arrow svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px #e5c47455);
+}
+.featured-cert-controls .featured-glass-arrow:not(:disabled):hover {
+  transform: translateY(-2px);
+  border-color: #ffe3a6;
+  box-shadow:
+    inset 0 1px 3px #fff5cf99,
+    0 0 17px #e4be694d;
+}
+.featured-glass-arrow:not(:disabled):hover::before {
+  transform: translateX(110%);
+}
+.featured-cert-controls .featured-glass-arrow:not(:disabled):active {
+  transform: scale(0.93);
+}
+.featured-glass-arrow:focus-visible {
+  outline: 2px solid #ffe5a8;
+  outline-offset: 3px;
+}
+.featured-cert-controls .featured-glass-arrow:disabled {
+  opacity: 0.35;
   cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .featured-cert-controls .featured-glass-arrow,
+  .featured-glass-arrow::before {
+    transition: none;
+  }
+  .featured-cert-controls .featured-glass-arrow:not(:disabled):hover,
+  .featured-cert-controls .featured-glass-arrow:not(:disabled):active {
+    transform: none;
+  }
+  .featured-glass-arrow:not(:disabled):hover::before {
+    transform: translateX(-110%);
+  }
 }
 /* Las fichas individuales dan prioridad al documento, no al encabezado. */
 .certificate-detail #certificate-title {
