@@ -133,7 +133,10 @@ test("login verifies identity and email; only admin UUID may query telemetry", a
 test("Google pilot is independent of email registration and fails closed", async () => {
   const input = { consent: true, terms: true };
   const closed = { ...cfg, registration: false };
-  for (const config of [{ ...closed, google: false }, { ...closed, googleTestUser: null }]) {
+  for (const config of [
+    { ...closed, google: false },
+    { ...closed, googleTestUser: null },
+  ]) {
     const r = await users.gate(post("/api/auth/google", input), { cfg: config, now });
     assert.equal(r.status, 503);
     assert.equal((await r.json()).status, "google_disabled");
