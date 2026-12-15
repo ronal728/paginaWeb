@@ -291,7 +291,6 @@ test("Turnstile token is forwarded to Supabase Auth and invalid input is rejecte
   assert.equal(bad.status, 400);
 });
 
-
 // La recuperación exige CAPTCHA y PKCE y no otorga sesión local.
 test("password recovery is generic and requires original browser", async () => {
   const payload = { email: valid.email, captcha_token: "mock-captcha" };
@@ -330,13 +329,9 @@ test("password recovery is generic and requires original browser", async () => {
   const noCalls = () => {
     throw Error("unexpected request");
   };
+  assert.equal((await users.gate(resetRequest(""), { cfg, now, fetcher: noCalls })).status, 401);
   assert.equal(
-    (await users.gate(resetRequest(""), { cfg, now, fetcher: noCalls })).status,
-    401
-  );
-  assert.equal(
-    (await users.gate(resetRequest(recovery), { cfg, now: now + 241000, fetcher: noCalls }))
-      .status,
+    (await users.gate(resetRequest(recovery), { cfg, now: now + 241000, fetcher: noCalls })).status,
     401
   );
   // Un rechazo local no consume el código ni consulta al proveedor.
