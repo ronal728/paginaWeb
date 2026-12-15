@@ -31,77 +31,44 @@
         </div>
         <div class="nav-actions">
           <a class="nav-contact" href="#contacto">Contacto</a>
-          <div class="theme-switch" role="group" aria-label="Apariencia del portafolio">
-            <button
-              class="theme-side theme-moon"
-              type="button"
-              aria-label="Activar modo oscuro"
-              aria-pressed="true"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="19"
-                height="19"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z" />
-              </svg>
-            </button>
-            <div class="theme-compare">
-              <div class="theme-compare-dark" aria-hidden="true"></div>
-              <div class="theme-compare-light" aria-hidden="true"></div>
-              <div class="theme-compare-divider" aria-hidden="true"
-                ><svg
-                  viewBox="0 0 20 20"
-                  width="16"
-                  height="16"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="m7 6-4 4 4 4m6-8 4 4-4 4" /></svg
-              ></div>
-              <input
-                type="range"
-                id="theme-compare-range"
-                min="0"
-                max="100"
-                value="22"
-                step="1"
-                aria-label="Deslizar para cambiar entre modo oscuro y claro"
-                aria-valuetext="Oscuro"
-              />
-            </div>
-            <button
-              class="theme-side theme-sun"
-              type="button"
-              aria-label="Activar modo claro"
-              aria-pressed="false"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="19"
-                height="19"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="4" />
-                <path
-                  d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"
-                />
-              </svg>
-            </button>
-          </div>
+          <label class="theme-switch bb8-toggle">
+            <input
+              class="bb8-toggle__checkbox"
+              id="theme-bb8"
+              type="checkbox"
+              role="switch"
+              aria-label="Modo noche"
+              checked
+            />
+            <span class="bb8-toggle__container" aria-hidden="true">
+              <span class="bb8-toggle__scenery">
+                <span class="bb8-toggle__star"></span>
+                <span class="bb8-toggle__star"></span>
+                <span class="bb8-toggle__star"></span>
+                <span class="bb8-toggle__star"></span>
+                <span class="bb8-toggle__star"></span>
+                <span class="bb8-toggle__star"></span>
+                <span class="bb8-toggle__star"></span>
+                <span class="tatto-1"></span>
+                <span class="tatto-2"></span>
+                <span class="gomrassen"></span>
+                <span class="hermes"></span>
+                <span class="chenini"></span>
+                <span class="bb8-toggle__cloud"></span>
+                <span class="bb8-toggle__cloud"></span>
+                <span class="bb8-toggle__cloud"></span>
+              </span>
+              <span class="bb8">
+                <span class="bb8__head-container">
+                  <span class="bb8__antenna"></span>
+                  <span class="bb8__antenna"></span>
+                  <span class="bb8__head"></span>
+                </span>
+                <span class="bb8__body"></span>
+              </span>
+              <span class="artificial__hidden"><span class="bb8__shadow"></span></span>
+            </span>
+          </label>
         </div>
       </nav>
     </header>
@@ -704,16 +671,138 @@
             profesional.</p
           >
         </div>
-        <div class="certificate-featured-intro">
-          <p class="eyebrow">Diplomado destacado · 100 horas</p>
-          <h2>Universidad Nacional de Colombia</h2>
-          <p>
-            Jurisdicción especial indígena, coordinación interjurisdiccional, pluralismo jurídico,
-            justicias propias y derechos de los pueblos étnicos.
-          </p>
-          <p>Facultad de Ciencias Humanas · Sede Bogotá · 27 de noviembre de 2026</p>
-          <a class="button" href="#certificado/41">Ver diplomado →</a>
-        </div>
+        <!-- Accesos destacados: cada enlace conserva su ficha y PDF originales. -->
+        <section class="featured-certificates" aria-labelledby="featured-cert-title">
+          <div class="featured-cert-heading">
+            <p class="eyebrow">Formación y experiencia profesional</p>
+            <h2 id="featured-cert-title">Certificados destacados</h2>
+          </div>
+          <div class="featured-cert-track" id="featured-cert-track" tabindex="0">
+            <a class="featured-cert-card" href="#certificado/05"
+              ><img
+                src="./assets/certificados/certificado-05.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              /><h3>Diploma de Ingeniería de Sistemas</h3><p>Universidad Mariana</p
+              ><span>Ver documento →</span></a
+            >
+            <a class="featured-cert-card" href="#certificado/06"
+              ><img
+                src="./assets/certificados/certificado-06.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              /><h3>Acta de grado · Ingeniería de Sistemas</h3><p>Universidad Mariana</p
+              ><span>Ver documento →</span></a
+            >
+            <a class="featured-cert-card" href="#certificado/03"
+              ><img
+                src="./assets/certificados/certificado-03.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              /><h3>Diploma técnico laboral en Sistemas</h3><p>INESUR</p
+              ><span>Ver documento →</span></a
+            >
+            <a class="featured-cert-card" href="#certificado/04"
+              ><img
+                src="./assets/certificados/certificado-04.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              /><h3>Acta individual de grado · Sistemas</h3><p>INESUR</p
+              ><span>Ver documento →</span></a
+            >
+            <a class="featured-cert-card" href="#certificado/01"
+              ><img
+                src="./assets/certificados/certificado-01.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              /><h3>Diploma de bachiller académico</h3
+              ><p>Institución Educativa San Francisco de Asís</p><span>Ver documento →</span></a
+            >
+            <a class="featured-cert-card" href="#certificado/02"
+              ><img
+                src="./assets/certificados/certificado-02.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              /><h3>Acta de grado de bachiller</h3><p>Institución Educativa San Francisco de Asís</p
+              ><span>Ver documento →</span></a
+            >
+            <a class="featured-cert-card" href="#certificado/08"
+              ><img
+                src="./assets/certificados/certificado-08.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              /><h3>Experiencia laboral · Servicios profesionales</h3><p>Alcaldía de El Peñol</p
+              ><span>Ver documento →</span></a
+            >
+            <a class="featured-cert-card" href="#certificado/07"
+              ><img
+                src="./assets/certificados/certificado-07.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              /><h3>Docencia en Marketing Digital</h3><p>Universidad Mariana</p
+              ><span>Ver documento →</span></a
+            >
+            <a class="featured-cert-card" href="#certificado/41"
+              ><img
+                src="./assets/certificados/certificado-41.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              /><h3>Diplomado en Jurisdicción Especial Indígena</h3
+              ><p>Universidad Nacional de Colombia · 100 horas</p><span>Ver documento →</span></a
+            >
+            <a class="featured-cert-card" href="#certificado/33"
+              ><img
+                src="./assets/certificados/certificado-33.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              /><h3>Diplomado en Docencia Universitaria con énfasis en PNL</h3
+              ><p>Corporación Internacional Líderes Latinoamérica</p><span>Ver documento →</span></a
+            >
+            <a class="featured-cert-card" href="#certificado/10"
+              ><img
+                src="./assets/certificados/certificado-10.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              /><h3>Diplomado en Introducción a la Ingeniería Biomédica</h3
+              ><p>Universidad Cooperativa de Colombia</p><span>Ver documento →</span></a
+            >
+          </div>
+          <div class="featured-cert-controls">
+            <button
+              class="featured-glass-arrow"
+              id="featured-cert-prev"
+              type="button"
+              aria-label="Anterior"
+            >
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+                <path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" />
+              </svg>
+            </button>
+            <span id="featured-cert-count" aria-live="polite">11 documentos destacados</span>
+            <button
+              class="featured-glass-arrow"
+              id="featured-cert-next"
+              type="button"
+              aria-label="Siguiente"
+            >
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+                <path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" />
+              </svg>
+            </button>
+          </div>
+        </section>
+        <h2 class="certificate-all-title">Todos los certificados</h2>
         <div
           class="certificate-carousel"
           role="region"
