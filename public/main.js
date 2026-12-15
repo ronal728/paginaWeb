@@ -185,8 +185,12 @@ function loadSecurityAssets() {
 // Certificados: un documento por ficha, con rutas y archivos independientes.
 const certificateEntries = [...document.querySelectorAll(".certificate-card")].map(
   (card, index) => ({
-    number: String(index + 1).padStart(2, "0"),
-    title: card.querySelector("h2").textContent,
+    // El identificador del archivo permanece fijo aunque cambie el orden del carrusel.
+    number: card.querySelector(".certificate-open").getAttribute("href").split("/").at(-1),
+    position: index + 1,
+    title: card.classList.contains("certificate-featured")
+      ? "Diplomado en Jurisdicción Especial Indígena, Coordinación Interjurisdiccional, Pluralismo Jurídico, Justicias Propias y Derechos de los Pueblos Étnicos"
+      : card.querySelector("h2").textContent,
     issuer: card.querySelector("p").textContent,
   })
 );
@@ -198,7 +202,7 @@ function renderCertificate(item) {
   const download = document.querySelector("#certificate-download-pdf");
   const image = document.querySelector("#certificate-image");
   document.querySelector("#certificate-number").textContent =
-    "Documento " + item.number + " de " + certificateEntries.length;
+    "Documento " + String(item.position).padStart(2, "0") + " de " + certificateEntries.length;
   document.querySelector("#certificate-title").textContent = item.title;
   document.querySelector("#certificate-issuer").textContent = item.issuer;
   link.hidden = true;
