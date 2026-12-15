@@ -3646,3 +3646,33 @@ video {
     gap: 4px 16px;
   }
 }
+
+/* Diplomado destacado: prioridad visual sin alterar el resto del carrusel. */
+.certificate-featured-intro {
+  max-width: 820px;
+  margin: 0 auto 20px;
+  padding: clamp(18px, 3vw, 28px);
+  text-align: center;
+  border: 1px solid #d8b96b;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at top, #92733535, transparent 75%), #142e26;
+  box-shadow: 0 0 24px #d8b96b26;
+}
+.certificate-featured-intro .eyebrow,
+.certificate-featured .eyebrow {
+  color: #f5d992;
+}
+.certificate-featured-intro h2 {
+  margin: 8px 0;
+}
+.certificate-featured-intro p {
+  margin: 8px auto;
+}
+.certificate-featured-intro .button {
+  margin-top: 12px;
+}
+.certificate-track .certificate-featured {
+  border-color: #d8b96b;
+  background: radial-gradient(ellipse at top, #92733548, transparent 76%), #16372f;
+  box-shadow: 0 0 22px #d8b96b35;
+}
