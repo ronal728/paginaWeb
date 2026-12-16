@@ -20,15 +20,46 @@ export async function probe(fetcher, url, clock = () => performance.now()) {
     return { ok: false, status: null, ms: null };
   }
 }
+// Historial local por pestaña: conserva muestras reales, no datos del firewall.
+export function recentSamples(rows, now = Date.now()) {
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .filter(
+      (r) =>
+        r &&
+        Number.isFinite(r.at) &&
+        r.at <= now &&
+        r.at >= now - 3600000 &&
+        typeof r.ok === "boolean" &&
+        (r.ms === null || (Number.isFinite(r.ms) && r.ms >= 0)) &&
+        (r.status === null || (Number.isInteger(r.status) && r.status >= 100 && r.status <= 599))
+    )
+    .sort((a, b) => a.at - b.at)
+    .slice(-60);
+}
+export function firewallMessage(status, code) {
+  if (status === 401) return "Sesión vencida. Inicia sesión nuevamente.";
+  if (status === 403) return "Datos privados del firewall: acceso reservado al administrador.";
+  if (code === "not_configured") return "Falta configurar la credencial privada de Vercel.";
+  return "Fuente de firewall no disponible. Se reintentará automáticamente.";
+}
 export function installLiveMonitoring(win) {
   const doc = win.document,
     $ = (id) => doc.getElementById(id);
-  const panel = $("live-monitor"),
-    history = [];
+  const panel = $("live-monitor");
+  const storageKey = "cyberdefense-http-samples-v1";
+  let history = [];
+  try {
+    history = recentSamples(JSON.parse(win.sessionStorage.getItem(storageKey) || "[]"));
+  } catch {}
   let busy = false,
     timer = null;
   if (!panel) return;
-  const time = () => new Date().toLocaleTimeString("es-CO", { timeZone: "America/Bogota" });
+  const time = (at = Date.now()) =>
+    new Date(at).toLocaleTimeString("es-CO", { timeZone: "America/Bogota" });
+  const updateStatus = (message) => {
+    $("live-updated").textContent = message;
+  };
   function chart() {
     const root = $("live-chart");
     root.replaceChildren();
@@ -85,14 +116,14 @@ export function installLiveMonitoring(win) {
       }
     });
     node("text", { x: 48, y: 174, fill: "currentColor", "font-size": 11 }).textContent =
-      history[0].time;
+      time(history[0].at);
     node("text", {
       x: 580,
       y: 174,
       "text-anchor": "end",
       fill: "currentColor",
       "font-size": 11,
-    }).textContent = history.at(-1).time;
+    }).textContent = time(history.at(-1).at);
     root.append(svg);
   }
   async function firewall() {
@@ -109,10 +140,7 @@ export function installLiveMonitoring(win) {
       });
       const data = await r.json();
       if (!r.ok) {
-        status.textContent =
-          data.status === "not_configured"
-            ? "API privada pendiente de credencial. Consulta Vercel para eventos reales."
-            : "Fuente de firewall no disponible.";
+        status.textContent = firewallMessage(r.status, data.status);
         return;
       }
       if (data.source !== "Vercel Firewall") throw Error("invalid source");
@@ -148,8 +176,10 @@ export function installLiveMonitoring(win) {
     $("live-refresh").disabled = true;
     try {
       const p = await probe(win.fetch.bind(win), "/");
-      history.push({ ...p, time: time() });
-      if (history.length > 60) history.shift();
+      history = recentSamples([...history, { ...p, at: Date.now() }]);
+      try {
+        win.sessionStorage.setItem(storageKey, JSON.stringify(history));
+      } catch {}
       const s = summarize(history);
       $("live-latency").textContent = p.ms === null ? "—" : p.ms + " ms";
       $("live-availability").textContent = s.availability.toFixed(1) + "%";
@@ -160,7 +190,7 @@ export function installLiveMonitoring(win) {
           : "Respuesta HTTP " + p.status;
       $("live-samples").textContent =
         s.ok + "/" + s.total + " comprobaciones recientes · no es disponibilidad 24/7";
-      $("live-updated").textContent = "Última comprobación: " + time() + " · " + win.location.host;
+      updateStatus("Última comprobación: " + time() + " · Próxima actualización en 60 s");
       chart();
       await firewall();
     } finally {
@@ -176,6 +206,8 @@ export function installLiveMonitoring(win) {
     if (!panel.hidden && !doc.hidden) {
       refresh();
       timer = win.setInterval(refresh, 60000);
+    } else {
+      updateStatus("Actualización pausada mientras el panel no está visible.");
     }
   }
   $("live-refresh").addEventListener("click", refresh);
