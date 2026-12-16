@@ -1,7 +1,12 @@
 // Pruebas de disponibilidad y autorización del monitoreo.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { summarize, probe, recentSamples, firewallMessage } from "../public/dashboard/live-monitor.mjs";
+import {
+  summarize,
+  probe,
+  recentSamples,
+  firewallMessage,
+} from "../public/dashboard/live-monitor.mjs";
 import handler from "../api/monitoring.js";
 test("availability is observed and no samples are not 100%", () => {
   assert.equal(summarize([]).availability, null);

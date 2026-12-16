@@ -115,8 +115,9 @@ export function installLiveMonitoring(win) {
         last = null;
       }
     });
-    node("text", { x: 48, y: 174, fill: "currentColor", "font-size": 11 }).textContent =
-      time(history[0].at);
+    node("text", { x: 48, y: 174, fill: "currentColor", "font-size": 11 }).textContent = time(
+      history[0].at
+    );
     node("text", {
       x: 580,
       y: 174,
