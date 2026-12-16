@@ -29,12 +29,10 @@
         <nav aria-label="Módulos del dashboard">
           <button type="button" data-view="live-monitor" aria-current="page"
             ><span aria-hidden="true">⌂</span>Monitoreo real</button
-          ><button type="button" data-view="overview" aria-current="false"
-            ><span aria-hidden="true">∿</span>Laboratorio simulado</button
           ><button type="button" data-view="firewall" aria-current="false"
             ><span aria-hidden="true">⬡</span>Firewall demo</button
           ><button type="button" data-view="vulnerabilities" aria-current="false"
-            ><span aria-hidden="true">⚑</span>Vulnerabilidades demo</button
+            ><span aria-hidden="true">⚑</span>Vulnerabilidades</button
           ><button type="button" data-view="anomalies" aria-current="false"
             ><span aria-hidden="true">∿</span>Anomalías demo</button
           ><button type="button" data-view="assets" aria-current="false"
@@ -73,7 +71,7 @@
         >
         <div class="notice"
           ><span class="live-dot"></span><strong>CyberDefense Center</strong
-          ><span>Monitoreo real y laboratorio simulado separados.</span></div
+          ><span>Monitoreo real · datos observados y fuentes verificables.</span></div
         >
         <!-- Monitoreo con datos disponibles de las fuentes configuradas. -->
         <section id="live-monitor" data-panel>
@@ -141,6 +139,51 @@
               ></article
             >
           </div>
+          <div class="lower-grid">
+            <article class="panel"
+              ><h2><span class="symbol">⚑</span> Vulnerabilidades</h2
+              ><p>Alertas abiertas de dependencias · GitHub Dependabot</p
+              ><div id="donut" class="donut" aria-label="Gráfico de vulnerabilidades"></div
+              ><p id="vuln-status" aria-live="polite">Fuente pendiente de consulta.</p><div id="vuln-legend"></div
+              ><button class="link" type="button" data-go="vulnerabilities"
+                >Ver detalle →</button
+              ></article
+            >
+            <article class="panel"
+              ><h2><span class="symbol">▧</span> Mapa de riesgo operativo</h2><p>Frecuencia observada de fallos HTTP × impacto asignado</p
+              ><div class="risk-grid" id="risk-grid"></div><small>Frecuencia → · Impacto ↑</small
+              ><label for="risk-impact">Impacto estimado (1 a 5)</label><select id="risk-impact"><option value="">Sin asignar</option><option value="1">1 · Insignificante</option><option value="2">2 · Menor</option><option value="3">3 · Moderado</option><option value="4">4 · Alto</option><option value="5">5 · Crítico</option></select><p id="risk-detail" aria-live="polite">Se requieren 5 comprobaciones como mínimo y un impacto asignado.</p></article
+            >
+            <article class="panel"
+              ><h2><span class="symbol">▤</span> Integridad SHA-256</h2
+              ><p>Verificación criptográfica de archivos</p
+              ><div class="integrity-controls"
+                ><label class="integrity-file" for="hash-file"
+                  ><span class="integrity-icon" aria-hidden="true">⇧</span
+                  ><strong>Seleccionar archivo</strong
+                  ><small id="hash-file-label">PDF, imágenes u otros · máximo 20 MB</small
+                  ><input id="hash-file" type="file" aria-describedby="hash-privacy" /></label
+                ><label for="hash-reference">SHA-256 de referencia</label
+                ><input
+                  id="hash-reference"
+                  type="text"
+                  maxlength="64"
+                  placeholder="64 caracteres hexadecimales"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                /><button type="button" id="hash-button">Verificar integridad</button
+                ><button type="button" id="hash-clear" class="link">Limpiar</button
+                ><output id="hash-result" aria-live="polite">Sin verificar</output
+                ><div id="hash-digest" hidden
+                  ><small>Huella calculada</small><code id="hash-value"></code></div
+                ><small id="hash-privacy"
+                  >Procesamiento local. No se suben ni se guardan archivos. Usa una huella de una
+                  fuente confiable.</small
+                ></div
+              ></article
+            >
+          </div>
           <div class="lower-grid"
             ><article class="panel"
               ><h2>Alcance de las mediciones</h2
@@ -154,12 +197,6 @@
                 >Los detalles de IP, reglas y eventos se consultan con acceso autenticado en Vercel.
                 No se exponen en el portafolio público.</p
               ></article
-            ><article class="panel"
-              ><h2>Laboratorio separado</h2
-              ><p
-                >El cálculo Z, el mapa de riesgo y los eventos de ejemplo siguen disponibles como
-                ejercicios, no como hallazgos reales.</p
-              ><button type="button" data-go="overview">Abrir laboratorio</button></article
             ></div
           >
         </section>
@@ -239,49 +276,6 @@
           </div>
           <div class="lower-grid">
             <article class="panel"
-              ><h2><span class="symbol">⚑</span> Vulnerabilidades</h2
-              ><p>Distribución simulada por severidad</p
-              ><div id="donut" class="donut" aria-label="Gráfico de vulnerabilidades"></div
-              ><div id="vuln-legend"></div
-              ><button class="link" type="button" data-go="vulnerabilities"
-                >Ver detalle →</button
-              ></article
-            >
-            <article class="panel"
-              ><h2><span class="symbol">▧</span> Mapa de riesgo</h2><p>Probabilidad × impacto</p
-              ><div class="risk-grid" id="risk-grid"></div><small>Probabilidad → · Impacto ↑</small
-              ><p id="risk-detail" aria-live="polite">Selecciona una celda.</p></article
-            >
-            <article class="panel"
-              ><h2><span class="symbol">▤</span> Integridad SHA-256</h2
-              ><p>Verificación criptográfica de archivos</p
-              ><div class="integrity-controls"
-                ><label class="integrity-file" for="hash-file"
-                  ><span class="integrity-icon" aria-hidden="true">⇧</span
-                  ><strong>Seleccionar archivo</strong
-                  ><small id="hash-file-label">PDF, imágenes u otros · máximo 20 MB</small
-                  ><input id="hash-file" type="file" aria-describedby="hash-privacy" /></label
-                ><label for="hash-reference">SHA-256 de referencia</label
-                ><input
-                  id="hash-reference"
-                  type="text"
-                  maxlength="64"
-                  placeholder="64 caracteres hexadecimales"
-                  autocomplete="off"
-                  autocapitalize="off"
-                  spellcheck="false"
-                /><button type="button" id="hash-button">Verificar integridad</button
-                ><button type="button" id="hash-clear" class="link">Limpiar</button
-                ><output id="hash-result" aria-live="polite">Sin verificar</output
-                ><div id="hash-digest" hidden
-                  ><small>Huella calculada</small><code id="hash-value"></code></div
-                ><small id="hash-privacy"
-                  >Procesamiento local. No se suben ni se guardan archivos. Usa una huella de una
-                  fuente confiable.</small
-                ></div
-              ></article
-            >
-            <article class="panel"
               ><h2><span class="symbol">♧</span> Alertas recientes</h2
               ><p>Escenario de laboratorio</p><div id="alerts"></div
               ><button class="link" type="button" data-go="anomalies"
@@ -326,12 +320,12 @@
         ></section>
         <section data-panel id="vulnerabilities" hidden
           ><article class="panel detail"
-            ><h2>Vulnerabilidades · demostración</h2
-            ><p>Ejemplos de priorización, no hallazgos reales del sitio.</p
-            ><div id="vuln-full"></div><h3>Evidencias del proyecto</h3
+            ><h2>Vulnerabilidades · dependencias</h2
+            ><p>Alertas abiertas de Dependabot en el repositorio. No equivalen a una auditoría completa.</p
+            ><p id="vuln-detail-status" aria-live="polite">Fuente pendiente de consulta.</p><div id="vuln-full"></div><h3>Fuente de seguridad</h3
             ><p
-              ><a href="https://github.com/ronal728/paginaWeb/pull/7" rel="noopener noreferrer"
-                >Consultar validaciones de CyberShield Web 2.0 en GitHub →</a
+              ><a href="https://github.com/ronal728/paginaWeb/security/dependabot" rel="noopener noreferrer"
+                >Consultar alertas en GitHub →</a
               ></p
             ></article
           ></section
@@ -343,8 +337,6 @@
               >Referencia fija de 12 muestras; desviación poblacional. Una anomalía no demuestra un
               ataque.</p
             ><div id="anomaly-list"></div
-            ><button class="link" type="button" data-go="overview"
-              >Modificar umbral y simulación en Resumen →</button
             ></article
           ></section
         >
@@ -581,7 +573,7 @@
           ></section
         >
         <footer
-          >CyberDefense Center · Ronal Estudio · Monitoreo y laboratorio ·
+          >CyberDefense Center · Ronal Estudio · Monitoreo ·
           <a href="../index.html#inicio">Portafolio</a></footer
         >
       </main>

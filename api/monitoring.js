@@ -76,6 +76,34 @@ async function aggregate(token, fetcher = fetch, now = Date.now()) {
   await Promise.all([attack, actions]);
   return result;
 }
+// Consulta alertas abiertas del repositorio fijo; no devuelve detalles ni credenciales.
+async function dependencyAlerts(token, fetcher = fetch, now = Date.now()) {
+  const url = "https://api.github.com/repos/ronal728/paginaWeb/dependabot/alerts?state=open&per_page=100";
+  const response = await fetcher(url, {
+    headers: {
+      Authorization: "Bearer " + token,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+    redirect: "error",
+    signal: AbortSignal.timeout(6500),
+  });
+  if (!response.ok) throw Error("source unavailable");
+  const alerts = await response.json();
+  if (!Array.isArray(alerts) || alerts.length > 100) throw Error("invalid alerts");
+  const counts = { critical: 0, high: 0, medium: 0, low: 0 };
+  for (const alert of alerts) {
+    const severity = alert?.security_vulnerability?.severity;
+    if (alert.state !== "open" || !Object.hasOwn(counts, severity)) throw Error("invalid alert");
+    counts[severity]++;
+  }
+  return {
+    source: "GitHub Dependabot",
+    checkedAt: new Date(now).toISOString(),
+    counts,
+    partial: alerts.length === 100 || /rel="next"/.test(response.headers.get("link") || ""),
+  };
+}
 // Verifica la autorización administrativa antes de consultar la fuente externa.
 async function handler(req, res) {
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -91,6 +119,16 @@ async function handler(req, res) {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ status: "method_not_allowed" });
   }
+  // La fuente de dependencias tiene una credencial separada y solo de lectura.
+  if (new URL(req.url, "https://" + HOST).searchParams.get("source") === "dependabot") {
+    const token = process.env.CYBERDEFENSE_DEPENDABOT_TOKEN;
+    if (!token) return res.status(503).json({ status: "not_configured" });
+    try {
+      return res.status(200).json(await dependencyAlerts(token));
+    } catch {
+      return res.status(503).json({ status: "source_unavailable" });
+    }
+  }
   // Intentional opt-in: no privileged upstream data is read unless explicitly configured.
   const token = process.env.CYBERDEFENSE_MONITOR_TOKEN;
   if (!token) return res.status(503).json({ status: "not_configured" });
@@ -102,3 +140,4 @@ async function handler(req, res) {
 }
 module.exports = handler;
 module.exports.aggregate = aggregate;
+module.exports.dependencyAlerts = dependencyAlerts;

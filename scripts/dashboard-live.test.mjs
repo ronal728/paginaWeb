@@ -1,7 +1,7 @@
 // Pruebas de disponibilidad y autorización del monitoreo.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { summarize, probe } from "../public/dashboard/live-monitor.mjs";
+import { summarize, probe, observedRisk } from "../public/dashboard/live-monitor.mjs";
 import handler from "../api/monitoring.js";
 test("availability is observed and no samples are not 100%", () => {
   assert.equal(summarize([]).availability, null);
@@ -60,4 +60,31 @@ test("failed source reports null, never zero", async () => {
   const r = await handler.aggregate("test", async () => ({ ok: false }), 1797272600000);
   assert.equal(r.attackReports, null);
   assert.equal(r.actions, null);
+});
+
+test("risk requires observed samples and explicit impact", () => {
+  assert.equal(observedRisk([], 5), null);
+  assert.equal(observedRisk(Array(5).fill({ ok: true }), 0), null);
+  assert.deepEqual(observedRisk(Array(5).fill({ ok: true }), 3), {
+    failures: 0,
+    probability: 1,
+    impact: 3,
+    score: 3,
+  });
+  assert.equal(observedRisk([{ ok: false }, ...Array(4).fill({ ok: true })], 4).score, 12);
+});
+test("Dependabot returns only open alert counts and labels incomplete coverage", async () => {
+  const result = await handler.dependencyAlerts("test-token", async (url, options) => {
+    assert.equal(new URL(url).hostname, "api.github.com");
+    assert.equal(new URL(url).searchParams.get("state"), "open");
+    assert.equal(options.headers.Authorization, "Bearer test-token");
+    return Response.json(
+      [{ state: "open", security_vulnerability: { severity: "high" }, secret: "hidden" }],
+      { headers: { link: '<https://api.github.com/example>; rel="next"' } }
+    );
+  }, 1797272600000);
+  assert.deepEqual(result.counts, { critical: 0, high: 1, medium: 0, low: 0 });
+  assert.equal(result.partial, true);
+  assert.doesNotMatch(JSON.stringify(result), /hidden|test-token/);
+  await assert.rejects(handler.dependencyAlerts("test", async () => new Response(null, { status: 403 })));
 });

@@ -1,5 +1,5 @@
 // Controlador del dashboard: navegación, laboratorio y utilidades.
-import { baseline, traffic, statistics, anomalies, events, findings } from "./model.mjs";
+import { baseline, traffic, statistics, anomalies, events } from "./model.mjs";
 import { createAnimatedContent } from "./animated-content.mjs";
 import { installClickSpark } from "./click-spark.mjs";
 import { installIntegrityVerifier } from "./integrity.mjs";
@@ -274,61 +274,6 @@ $("reset").addEventListener("click", () => {
   $("threshold").value = "3";
   renderChart();
 });
-function renderVulnerabilities() {
-  const total = findings.reduce((n, a) => n + a.count, 0),
-    svg = svgEl("svg", { viewBox: "0 0 120 120", "aria-hidden": "true" }),
-    length = 2 * Math.PI * 47;
-  let offset = 0;
-  svg.append(
-    svgEl("circle", { cx: 60, cy: 60, r: 47, fill: "none", stroke: "#365749", "stroke-width": 15 })
-  );
-  for (const a of findings) {
-    if (a.count) {
-      const arc = (a.count / total) * length;
-      svg.append(
-        svgEl("circle", {
-          cx: 60,
-          cy: 60,
-          r: 47,
-          fill: "none",
-          stroke: a.color,
-          "stroke-width": 15,
-          "stroke-dasharray": arc + " " + (length - arc),
-          "stroke-dashoffset": -offset,
-          transform: "rotate(-90 60 60)",
-        })
-      );
-      offset += arc;
-    }
-  }
-  $("donut").replaceChildren(svg, el("strong", String(total)));
-  for (const id of ["vuln-legend", "vuln-full"]) {
-    const box = $(id);
-    box.replaceChildren();
-    for (const a of findings) {
-      const row = el("div", undefined, "legend-row");
-      row.append(el("span", a.label), el("strong", String(a.count)));
-      box.append(row);
-    }
-  }
-}
-for (let impact = 5; impact >= 1; impact--)
-  for (let probability = 1; probability <= 5; probability++) {
-    const score = impact * probability,
-      level = score >= 20 ? 5 : score >= 12 ? 4 : score >= 6 ? 3 : score >= 3 ? 2 : 1;
-    const b = el("button", String(score), "r" + level);
-    b.type = "button";
-    b.setAttribute(
-      "aria-label",
-      "Probabilidad " + probability + ", impacto " + impact + ", riesgo " + score
-    );
-    b.addEventListener("click", () => {
-      risk = score;
-      $("risk-detail").textContent = "P " + probability + " × I " + impact + " = " + score + "/25";
-      renderMetrics();
-    });
-    $("risk-grid").append(b);
-  }
 installIntegrityVerifier(document, crypto);
 for (const e of events.slice(0, 3)) {
   const a = el("div", undefined, "alert");
@@ -431,7 +376,6 @@ $("theme-settings").addEventListener("click", toggleTheme);
 renderMetrics();
 renderEvents();
 renderChart();
-renderVulnerabilities();
 renderAssets();
 reveal.show(document.querySelectorAll(".top, .notice, #live-monitor .panel"));
 

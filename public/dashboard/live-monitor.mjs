@@ -20,6 +20,14 @@ export async function probe(fetcher, url, clock = () => performance.now()) {
     return { ok: false, status: null, ms: null };
   }
 }
+// Clasificación operativa: frecuencia observada, no predicción de ataques.
+export function observedRisk(rows, impact) {
+  if (rows.length < 5 || !Number.isInteger(impact) || impact < 1 || impact > 5) return null;
+  const failures = rows.filter((row) => !row.ok).length;
+  const rate = failures / rows.length;
+  const probability = rate === 0 ? 1 : rate <= 0.1 ? 2 : rate <= 0.25 ? 3 : rate <= 0.5 ? 4 : 5;
+  return { failures, probability, impact, score: probability * impact };
+}
 export function installLiveMonitoring(win) {
   const doc = win.document,
     $ = (id) => doc.getElementById(id);
@@ -95,6 +103,115 @@ export function installLiveMonitoring(win) {
     }).textContent = history.at(-1).time;
     root.append(svg);
   }
+  // Matriz basada únicamente en las comprobaciones de esta sesión y el impacto manual.
+  function riskMap() {
+    const result = observedRisk(history, Number($("risk-impact").value));
+    const root = $("risk-grid");
+    root.replaceChildren();
+    for (let impact = 5; impact >= 1; impact--) {
+      for (let probability = 1; probability <= 5; probability++) {
+        const score = impact * probability;
+        const level = score >= 20 ? 5 : score >= 12 ? 4 : score >= 6 ? 3 : score >= 3 ? 2 : 1;
+        const cell = doc.createElement("button");
+        cell.type = "button";
+        cell.className = "r" + level;
+        const active = result?.impact === impact && result.probability === probability;
+        cell.textContent = (active ? "✓ " : "") + score;
+        cell.setAttribute("aria-label", "Frecuencia " + probability + ", impacto " + impact);
+        cell.setAttribute("aria-pressed", String(active));
+        cell.addEventListener("click", () => {
+          $("risk-impact").value = String(impact);
+          riskMap();
+        });
+        root.append(cell);
+      }
+    }
+    $("risk-detail").textContent = result
+      ? "Riesgo operativo: " + result.score + "/25 · " + result.failures + "/" + history.length +
+        " fallos observados · impacto asignado " + result.impact
+      : "Sin clasificación: mínimo 5 comprobaciones y un impacto asignado.";
+  }
+  $("risk-impact").addEventListener("change", riskMap);
+  riskMap();
+  const severity = [
+    ["critical", "Críticas", "#e05262"],
+    ["high", "Altas", "#ee9242"],
+    ["medium", "Medias", "#eac956"],
+    ["low", "Bajas", "#3bd88f"],
+  ];
+  let lastVulnerabilityFetch = 0;
+  // No representar valores ficticios cuando la fuente no está autorizada o falla.
+  function renderAlerts(data, message) {
+    const counts = data?.counts;
+    const valid = counts && severity.every(([key]) =>
+      Number.isSafeInteger(counts[key]) && counts[key] >= 0
+    );
+    const total = valid ? severity.reduce((sum, [key]) => sum + counts[key], 0) : null;
+    const prefix = data?.partial ? "≥" : "";
+    const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 120 120");
+    svg.setAttribute("aria-hidden", "true");
+    function circle(color, arc, offset) {
+      const node = doc.createElementNS(svg.namespaceURI, "circle");
+      const attrs = { cx: 60, cy: 60, r: 47, fill: "none", stroke: color, "stroke-width": 15 };
+      if (arc !== undefined) {
+        attrs["stroke-dasharray"] = arc + " " + (2 * Math.PI * 47 - arc);
+        attrs["stroke-dashoffset"] = -offset;
+        attrs.transform = "rotate(-90 60 60)";
+      }
+      for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+      svg.append(node);
+    }
+    circle("#365749");
+    let offset = 0;
+    if (total) for (const [key, , color] of severity) {
+      const arc = counts[key] / total * 2 * Math.PI * 47;
+      if (arc) circle(color, arc, offset);
+      offset += arc;
+    }
+    const label = doc.createElement("strong");
+    label.textContent = total === null ? "—" : prefix + total;
+    $("donut").replaceChildren(svg, label);
+    for (const id of ["vuln-legend", "vuln-full"]) {
+      const root = $(id);
+      root.replaceChildren();
+      for (const [key, label] of severity) {
+        const row = doc.createElement("div");
+        row.className = "legend-row";
+        const name = doc.createElement("span");
+        name.textContent = label;
+        const value = doc.createElement("strong");
+        value.textContent = valid ? prefix + counts[key] : "—";
+        row.append(name, value);
+        root.append(row);
+      }
+    }
+    for (const id of ["vuln-status", "vuln-detail-status"]) $(id).textContent = message;
+  }
+  renderAlerts(null, "Consultando la fuente…");
+  async function vulnerabilities() {
+    if (Date.now() - lastVulnerabilityFetch < 300000) return;
+    lastVulnerabilityFetch = Date.now();
+    try {
+      const response = await win.fetch("/api/monitoring?source=dependabot", {
+        credentials: "same-origin",
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(10000),
+      });
+      const data = await response.json();
+      if (!response.ok || data.source !== "GitHub Dependabot") {
+        renderAlerts(null, data.status === "not_configured"
+          ? "Pendiente de conectar Dependabot."
+          : "Fuente no disponible o acceso no autorizado.");
+        return;
+      }
+      renderAlerts(data, "GitHub Dependabot · " + new Date(data.checkedAt).toLocaleString("es-CO") +
+        (data.partial ? " · muestra parcial" : ""));
+    } catch {
+      renderAlerts(null, "No se pudo consultar Dependabot.");
+    }
+  }
   async function firewall() {
     const status = $("live-firewall-state"),
       list = $("live-actions");
@@ -162,7 +279,8 @@ export function installLiveMonitoring(win) {
         s.ok + "/" + s.total + " comprobaciones recientes · no es disponibilidad 24/7";
       $("live-updated").textContent = "Última comprobación: " + time() + " · " + win.location.host;
       chart();
-      await firewall();
+      riskMap();
+      await Promise.all([firewall(), vulnerabilities()]);
     } finally {
       busy = false;
       $("live-refresh").disabled = false;
